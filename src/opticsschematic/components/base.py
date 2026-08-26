@@ -128,7 +128,9 @@ class Component(ABC):
         in the parts table.
     label_pos:
         ``"auto"``, a compass point (``"N"``, ``"NE"``, ...) or an explicit
-        ``(dx, dy)`` offset in millimetres.
+        ``(dx, dy)`` offset in millimetres from the component origin.  A
+        compass point clears the drawn body by ``style.label_offset_mm``; an
+        explicit offset is taken literally.
     hide_label:
         Draw the component without its label block (it still appears in the
         parts table).

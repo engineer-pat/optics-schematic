@@ -1,14 +1,23 @@
-"""Label placement.
+"""Label placement, automatic side selection and leader lines.
 
-Stage-1 version: compass points and explicit offsets.  Automatic placement,
-leader lines and overlap reporting are added with the label system.
+This is where most bench figures fail, so the placement is measured rather
+than guessed: each label block is drawn once, its true bounding box is read
+back from the renderer, and only then is it moved to the side with the most
+free space.  A block that ends up far from its component grows a leader line;
+a block with nowhere clean to go says so, by name, in a warning.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .geometry import COMPASS, BBox, Vec2
+from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
+from matplotlib.text import Text
+
+from .components._draw import Z_LEADER, Z_WARN
+from .geometry import COMPASS, BBox, Vec2, nearest_point_on_bbox, segment_hits_bbox
 from .style import Style
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -16,64 +25,206 @@ if TYPE_CHECKING:  # pragma: no cover
 
     from .bench import Bench
 
-__all__ = ["place_labels", "anchor_for"]
+__all__ = ["PlacedLabel", "anchor_offset", "place_labels"]
+
+#: order auto-placement prefers when several sides are equally clear
+PREFERENCE: tuple[str, ...] = ("E", "W", "N", "S", "NE", "SE", "NW", "SW")
+
+#: penalty weights, in units of square millimetres of overlap
+_W_COMPONENT = 1.0
+_W_LABEL = 1.5
+_W_BEAM = 60.0
 
 
-def _align(direction: tuple[float, float]) -> tuple[str, str]:
-    dx, dy = direction
-    ha = "left" if dx > 0.2 else "right" if dx < -0.2 else "center"
-    va = "bottom" if dy > 0.2 else "top" if dy < -0.2 else "center"
-    return ha, va
+@dataclass
+class PlacedLabel:
+    """One drawn label block and where it ended up."""
+
+    component_id: str
+    box: BBox
+    side: str | tuple[float, float]
+    texts: list[Text] = field(default_factory=list)
+    leader: bool = False
 
 
-def anchor_for(
-    extent: BBox, label_pos: str | tuple[float, float], style: Style
-) -> tuple[Vec2, str, str]:
-    """Where a label block goes, and how it aligns, for one component."""
-    center = extent.center
-    if isinstance(label_pos, (tuple, list)):
-        dx, dy = float(label_pos[0]), float(label_pos[1])
-        direction = (dx, dy)
-        norm = (dx**2 + dy**2) ** 0.5
-        if norm:
-            direction = (dx / norm, dy / norm)
-        ha, va = _align(direction)
-        return center + Vec2(dx, dy), ha, va
+def anchor_offset(component_box: BBox, block: BBox, side: str, style: Style) -> Vec2:
+    """Where the centre of ``block`` goes, for a compass ``side``."""
+    d = Vec2.of(COMPASS[side])
+    if d.norm == 0.0:
+        return component_box.center
+    reach = component_box.support(d) + style.label_offset_mm + block.support(d)
+    return component_box.center + d * reach
 
-    key = str(label_pos).strip().upper()
-    if key not in COMPASS:
-        raise ValueError(
-            f"unknown label_pos {label_pos!r}; expected a compass point "
-            f"({', '.join(sorted(COMPASS))}), an [dx, dy] offset in mm, or 'auto'"
+
+def _beam_segments(bench: Bench) -> list[tuple[Vec2, Vec2]]:
+    segments: list[tuple[Vec2, Vec2]] = []
+    comps = bench.by_id
+    for beam in bench.beams:
+        pts = beam.resolve(comps)
+        for a, b in zip(pts[:-1], pts[1:], strict=True):
+            segments.append((Vec2.of(a), Vec2.of(b)))
+    return segments
+
+
+def _penalty(
+    candidate: BBox,
+    component_id: str,
+    bench: Bench,
+    placed: list[PlacedLabel],
+    segments: list[tuple[Vec2, Vec2]],
+) -> float:
+    """How badly a candidate label box collides with the rest of the figure."""
+    score = 0.0
+    for comp in bench.components:
+        if comp.id == component_id:
+            continue
+        score += _W_COMPONENT * candidate.overlap_area(comp.extent())
+    for label in placed:
+        score += _W_LABEL * candidate.overlap_area(label.box)
+    for a, b in segments:
+        if segment_hits_bbox(a, b, candidate):
+            score += _W_BEAM
+    return score
+
+
+def _choose_side(
+    component_box: BBox,
+    block: BBox,
+    component_id: str,
+    bench: Bench,
+    placed: list[PlacedLabel],
+    segments: list[tuple[Vec2, Vec2]],
+    style: Style,
+) -> tuple[str, bool]:
+    """Pick a compass side; the flag says whether the choice was forced."""
+    scored: list[tuple[float, int, str]] = []
+    for rank, side in enumerate(PREFERENCE):
+        centre = anchor_offset(component_box, block, side, style)
+        candidate = block.translated(centre.x - block.center.x, centre.y - block.center.y)
+        scored.append((_penalty(candidate, component_id, bench, placed, segments), rank, side))
+    scored.sort()
+    best_score, _, best_side = scored[0]
+    if best_score <= 0.0:
+        return best_side, False
+    return "E", True
+
+
+def _measure(bench: Bench, ax: Axes, texts: list[Text]) -> BBox | None:
+    fig = ax.get_figure()
+    boxes = [b for b in (bench.text_bbox(fig, ax, t) for t in texts) if b is not None]
+    return BBox.union_all(boxes)
+
+
+def _shift(texts: list[Text], dx: float, dy: float) -> None:
+    for text in texts:
+        x, y = text.xy
+        text.xy = (x + dx, y + dy)
+
+
+def _draw_leader(bench: Bench, ax: Axes, style: Style, block: BBox, target: BBox) -> None:
+    """A thin rule from the label block to the component it names."""
+    start = nearest_point_on_bbox(block, target.center)
+    end = nearest_point_on_bbox(target, block.center)
+    gap = Vec2(end.x - start.x, end.y - start.y)
+    if gap.norm < 1e-9:
+        return
+    step = gap.unit() * min(style.label_pad_mm, gap.norm / 3.0)
+    ax.add_line(
+        Line2D(
+            [start.x + step.x, end.x - step.x],
+            [start.y + step.y, end.y - step.y],
+            color=style.color("leader"),
+            linewidth=style.lw_leader,
+            zorder=Z_LEADER,
+            solid_capstyle="butt",
         )
-    d = COMPASS[key]
-    edge = Vec2(
-        center.x + d[0] * extent.width / 2.0,
-        center.y + d[1] * extent.height / 2.0,
     )
-    anchor = edge + Vec2(d[0] * style.label_offset_mm, d[1] * style.label_offset_mm)
-    ha, va = _align(d)
-    if key == "C":
-        ha, va = "center", "center"
-    return anchor, ha, va
 
 
-def place_labels(bench: Bench, ax: Axes, style: Style) -> None:
-    """Draw every component's label block and record its bounding box."""
+def place_labels(bench: Bench, ax: Axes, style: Style) -> list[PlacedLabel]:
+    """Draw every component's label block, choosing sides and leaders."""
+    segments = _beam_segments(bench)
+    placed: list[PlacedLabel] = []
+
     for comp in bench.components:
         if comp.hide_label:
             continue
         lines = comp.label_lines(style)
         if not lines:
             continue
-        label_pos = comp.label_pos
-        if label_pos == "auto":
-            label_pos = "E"
-        anchor, ha, va = anchor_for(comp.extent(), label_pos, style)
-        texts = bench._draw_label_block(ax, style, anchor, lines, ha, va)
-        boxes = [
-            b for b in (bench.text_bbox(ax.get_figure(), ax, t) for t in texts) if b is not None
-        ]
-        box = BBox.union_all(boxes)
-        if box is not None:
-            bench._label_boxes[comp.id] = box
+
+        box = comp.extent()
+        # draw once at the component centre so the block can be measured, then
+        # move it: text metrics are only knowable from the renderer
+        texts = bench._draw_label_block(ax, style, box.center, lines, "center", "center")
+        block = _measure(bench, ax, texts)
+        if block is None:  # pragma: no cover - backend without a renderer
+            continue
+
+        side = comp.label_pos
+        forced = False
+        if isinstance(side, (tuple, list)):
+            # measured from the component origin -- the point the user placed,
+            # and the point the beam hits -- not from the drawn body's centre
+            centre = comp.origin + Vec2(float(side[0]), float(side[1]))
+        else:
+            key = str(side).strip()
+            if key.lower() == "auto":
+                key, forced = _choose_side(box, block, comp.id, bench, placed, segments, style)
+            key = key.upper()
+            if key not in COMPASS:
+                raise ValueError(
+                    f"component {comp.id!r}: unknown label_pos {comp.label_pos!r}; expected "
+                    f"'auto', a compass point ({', '.join(sorted(COMPASS))}) or an "
+                    f"[dx, dy] offset in mm"
+                )
+            centre = anchor_offset(box, block, key, style)
+            side = key
+
+        _shift(texts, centre.x - block.center.x, centre.y - block.center.y)
+        block = block.translated(centre.x - block.center.x, centre.y - block.center.y)
+
+        leader = block.gap_to(box) > style.leader_threshold
+        if leader:
+            _draw_leader(bench, ax, style, block, box)
+
+        if forced:
+            bench.warn_once(
+                comp.id,
+                f"label for {comp.id!r} ({comp.kind}): no clear space on any side, "
+                f"falling back to label_pos 'E' -- set label_pos explicitly to fix it",
+            )
+        placed.append(PlacedLabel(comp.id, block, side, texts, leader))
+        bench._label_boxes[comp.id] = block
+
+    if style.show_overlaps:
+        _outline_collisions(bench, ax, style, placed)
+    return placed
+
+
+def _outline_collisions(bench: Bench, ax: Axes, style: Style, placed: list[PlacedLabel]) -> None:
+    """Draft aid: ring any label block that has landed on something."""
+    hot: set[str] = set()
+    for i, label in enumerate(placed):
+        for other in placed[i + 1 :]:
+            if label.box.overlap_area(other.box) > 0:
+                hot.update({label.component_id, other.component_id})
+        for comp in bench.components:
+            if comp.id != label.component_id and label.box.overlap_area(comp.extent()) > 0:
+                hot.add(label.component_id)
+    for label in placed:
+        if label.component_id not in hot:
+            continue
+        pad = style.label_pad_mm
+        ax.add_patch(
+            Rectangle(
+                (label.box.x0 - pad, label.box.y0 - pad),
+                label.box.width + 2 * pad,
+                label.box.height + 2 * pad,
+                facecolor="none",
+                edgecolor=style.color("warning"),
+                linewidth=style.lw_thin,
+                linestyle=(0, (2, 1.5)),
+                zorder=Z_WARN,
+            )
+        )

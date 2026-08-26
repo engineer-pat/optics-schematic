@@ -33,6 +33,7 @@ __all__ = [
     "nearest_point_on_bbox",
     "polyline",
     "polyline_length",
+    "segment_hits_bbox",
     "rotation_matrix",
     "taper_polygon",
     "vertex_normals",
@@ -273,6 +274,20 @@ class BBox:
         h = min(self.y1, other.y1) - max(self.y0, other.y0)
         return w * h if (w > 0 and h > 0) else 0.0
 
+    def gap_to(self, other: BBox) -> float:
+        """Shortest distance between two boxes (0 if they touch or overlap)."""
+        dx = max(self.x0 - other.x1, other.x0 - self.x1, 0.0)
+        dy = max(self.y0 - other.y1, other.y0 - self.y1, 0.0)
+        return math.hypot(dx, dy)
+
+    def support(self, direction: PointLike) -> float:
+        """Half-width of the box along ``direction`` (its support function)."""
+        d = Vec2.of(direction)
+        return abs(d.x) * self.width / 2.0 + abs(d.y) * self.height / 2.0
+
+    def translated(self, dx: float, dy: float) -> BBox:
+        return BBox(self.x0 + dx, self.y0 + dy, self.x1 + dx, self.y1 + dy)
+
     def distance_to(self, point: PointLike) -> float:
         """Shortest distance from ``point`` to this box (0 if inside)."""
         p = Vec2.of(point)
@@ -390,3 +405,26 @@ def taper_polygon(points: np.ndarray, width_start: float, width_end: float) -> n
     left = pts + nrm * half[:, None]
     right = pts - nrm * half[:, None]
     return np.vstack([left, right[::-1]])
+
+
+def segment_hits_bbox(p0: PointLike, p1: PointLike, box: BBox) -> bool:
+    """Whether the segment ``p0``-``p1`` touches ``box`` (slab method)."""
+    a, b = Vec2.of(p0), Vec2.of(p1)
+    if box.contains(a) or box.contains(b):
+        return True
+    t0, t1 = 0.0, 1.0
+    for lo, hi, start, delta in (
+        (box.x0, box.x1, a.x, b.x - a.x),
+        (box.y0, box.y1, a.y, b.y - a.y),
+    ):
+        if abs(delta) < 1e-12:
+            if start < lo or start > hi:
+                return False
+            continue
+        near, far = (lo - start) / delta, (hi - start) / delta
+        if near > far:
+            near, far = far, near
+        t0, t1 = max(t0, near), min(t1, far)
+        if t0 > t1:
+            return False
+    return True

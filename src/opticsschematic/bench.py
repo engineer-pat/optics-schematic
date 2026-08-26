@@ -60,6 +60,7 @@ class Bench:
     def __post_init__(self) -> None:
         self._check_duplicate_ids()
         self._label_boxes: dict[str, BBox] = {}
+        self._warned: set[str] = set()
 
     # -- container ---------------------------------------------------------
     def _check_duplicate_ids(self) -> None:
@@ -141,6 +142,7 @@ class Bench:
         _apply_output_rcparams()
         width = resolve_width_mm(width_mm)
 
+        self._warned = set()
         view = self.geometry_bbox().expanded(style.margin_mm)
         fig: Figure | None = None
         with mpl.rc_context(self._rc_overrides(style)):
@@ -499,6 +501,17 @@ class Bench:
     # -- misc --------------------------------------------------------------
     def warn(self, message: str) -> None:
         warnings.warn(message, UserWarning, stacklevel=2)
+
+    def warn_once(self, key: str, message: str) -> None:
+        """Warn about ``key`` at most once per render.
+
+        The auto-fit loop draws the figure several times; a placement warning
+        should still reach the user exactly once.
+        """
+        if key in self._warned:
+            return
+        self._warned.add(key)
+        self.warn(message)
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return (
