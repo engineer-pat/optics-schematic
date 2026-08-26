@@ -214,7 +214,7 @@ class Component(ABC):
             lines.append((self.label, "label", "text"))
         if self.part:
             lines.append((self.part, "part", "text_muted"))
-        controller = self.extra.get("controller") if self.extra else None
+        controller = getattr(self, "controller", None) or (self.extra or {}).get("controller")
         if controller:
             lines.append((str(controller), "part", "text_muted"))
         return lines
@@ -230,9 +230,9 @@ class Component(ABC):
         known = cls.field_names()
         kwargs = {k: v for k, v in spec.items() if k in known}
         extra = {k: v for k, v in spec.items() if k not in known}
-        obj = cls(**kwargs)
-        obj.extra.update(extra)
-        return obj
+        # extra goes in through the constructor so __post_init__ can consume
+        # the keys it understands (lens variant aliases, for instance)
+        return cls(**kwargs, extra=extra)
 
     def describe(self) -> str:
         bits = [f"{self.kind} {self.id!r}"]

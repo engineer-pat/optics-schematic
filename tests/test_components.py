@@ -6,9 +6,19 @@ import math
 
 import pytest
 
-from opticsschematic import Mirror
+from opticsschematic import (
+    BeamStop,
+    Camera,
+    EnergyMeter,
+    Lens,
+    Mirror,
+    NDFilter,
+    Polarizer,
+    Shutter,
+)
 from opticsschematic.components import component_kinds, get_component_class
 from opticsschematic.components.base import UnknownPortError
+from opticsschematic.components.optics import LENS_KINDS
 from opticsschematic.style import Style
 
 
@@ -93,3 +103,116 @@ def test_from_spec_keeps_unknown_keys_in_extra():
     assert m.size == 12.7
     assert m.extra["controller"] == "KSC101"
     assert m.label_lines(Style.publication())[-1][0] == "KSC101"
+
+
+# -- stage 2: the simple component library ----------------------------------
+
+
+def test_every_simple_kind_is_registered():
+    expected = {
+        "mirror",
+        "lens",
+        "polarizer",
+        "waveplate",
+        "iris",
+        "nd_filter",
+        "window",
+        "beamsplitter",
+        "shutter",
+        "beam_stop",
+        "camera",
+        "energy_meter",
+        "sample",
+    }
+    assert expected <= set(component_kinds())
+
+
+@pytest.mark.parametrize("variant", sorted(LENS_KINDS))
+def test_every_lens_variant_draws_a_closed_convex_free_outline(variant):
+    lens = Lens(id="l", pos=(0, 0), variant=variant, diameter=25.4)
+    outline = lens.outline()
+    assert len(outline) >= 4
+    box = lens.local_bbox()
+    assert box.height == pytest.approx(25.4)
+    # the body never pinches shut, even for the two concave variants
+    xs_at_centre = [x for x, y in outline if abs(y) < 1e-9]
+    assert max(xs_at_centre) - min(xs_at_centre) > 0.5
+    assert len(lens.local_patches(Style.publication())) >= 1
+
+
+def test_achromat_adds_a_cement_line():
+    style = Style.publication()
+    plain = Lens(id="a", pos=(0, 0), variant="biconvex").local_patches(style)
+    doublet = Lens(id="b", pos=(0, 0), variant="achromat").local_patches(style)
+    assert len(doublet) == len(plain) + 1
+
+
+def test_concave_lens_thickens_rather_than_pinching():
+    lens = Lens(id="l", pos=(0, 0), variant="biconcave", diameter=50.0, thickness=1.0)
+    assert lens.body_thickness > 1.0
+    assert lens.body_thickness > 2.0 * abs(lens.sags[0])
+
+
+def test_unknown_lens_variant_names_the_component_and_options():
+    with pytest.raises(ValueError) as exc:
+        Lens(id="l7", pos=(0, 0), variant="parabolic")
+    assert "l7" in str(exc.value)
+    assert "biconvex" in str(exc.value)
+
+
+def test_lens_variant_alias_from_yaml_extra():
+    lens = Lens.from_spec({"id": "l", "pos": [0, 0], "lens_kind": "achromat"})
+    assert lens.variant == "achromat"
+    assert "lens_kind" not in lens.extra
+
+
+def test_nd_filter_stacks_and_rejects_silly_counts():
+    nd = NDFilter(id="nd", pos=(0, 0), count=3)
+    assert len(nd.local_patches(Style.publication())) == 3
+    assert nd.local_bbox().width > NDFilter(id="n1", pos=(0, 0), count=1).local_bbox().width
+    with pytest.raises(ValueError, match="count must be 1, 2 or 3"):
+        NDFilter(id="nd", pos=(0, 0), count=4)
+
+
+def test_wire_grid_polarizer_draws_wires():
+    style = Style.publication()
+    grid = Polarizer(id="p", pos=(0, 0), variant="wire_grid").local_patches(style)
+    sheet = Polarizer(id="p", pos=(0, 0), variant="sheet").local_patches(style)
+    assert len(grid) > len(sheet)
+
+
+def test_rotatable_indicator_grows_the_box_upwards_only():
+    plain = Polarizer(id="p", pos=(0, 0)).local_bbox()
+    turny = Polarizer(id="p", pos=(0, 0), rotatable=True).local_bbox()
+    assert turny.y1 > plain.y1
+    assert turny.y0 == pytest.approx(plain.y0)
+
+
+def test_beam_stop_exposes_a_dump_port():
+    stop = BeamStop(id="bs", pos=(10.0, 5.0))
+    assert tuple(stop.port("dump")) == pytest.approx((10.0, 5.0))
+
+
+def test_camera_travel_arrow_extends_the_box():
+    plain = Camera(id="c", pos=(0, 0)).local_bbox()
+    scanning = Camera(id="c", pos=(0, 0), travel="z").local_bbox()
+    assert scanning.y0 < plain.y0
+    assert Camera(id="c", pos=(0, 0), travel="z").local_texts(Style.publication())
+
+
+def test_detector_faces_sit_at_the_component_origin():
+    for comp in (
+        BeamStop(id="a", pos=(30.0, 40.0)),
+        Camera(id="b", pos=(30.0, 40.0)),
+        EnergyMeter(id="c", pos=(30.0, 40.0)),
+    ):
+        assert tuple(comp.port("in")) == pytest.approx((30.0, 40.0))
+
+
+def test_shutter_controller_becomes_a_third_label_line():
+    sh = Shutter(id="sh", pos=(0, 0), label="Shutter", part="SH05R", controller="KSC101")
+    assert [line[0] for line in sh.label_lines(Style.publication())] == [
+        "Shutter",
+        "SH05R",
+        "KSC101",
+    ]
