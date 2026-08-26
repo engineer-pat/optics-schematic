@@ -13,6 +13,7 @@ connects correctly at any angle.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any, ClassVar
 
@@ -51,6 +52,10 @@ class TextSpec:
 
     xy: tuple[float, float]
     text: str
+    #: extra offset from ``xy`` in typographic points.  Text metrics live in
+    #: points, so anything stacked by line height must be offset here rather
+    #: than in millimetres, which would rescale with the figure.
+    offset_pt: tuple[float, float] = (0.0, 0.0)
     size: float | None = None
     size_token: str = "label"
     color: str = "text"
@@ -177,6 +182,18 @@ class Component(ABC):
     def local_texts(self, style: Style) -> list[TextSpec]:
         """Text belonging to the component itself (box titles, badges, ...)."""
         return []
+
+    def draft_patches(self, style: Style) -> list[Artist]:
+        """Extra local-coordinate artists drawn only in the draft style."""
+        return []
+
+    def resolve_links(self, components: Mapping[str, Component]) -> None:
+        """Hook for components that refer to other components by id.
+
+        Called before every render, so a stage's payload outline or a cable
+        run follows the components it names when they move.
+        """
+        return None
 
     def local_ports(self) -> dict[str, tuple[float, float]]:
         """Named connection points in local coordinates.

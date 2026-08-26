@@ -101,6 +101,7 @@ class Style:
     show_coords: bool = False
     show_overlaps: bool = False
     show_extents: bool = False
+    show_carried: bool = False
 
     # dash patterns
     dash_conditional: tuple[float, float] = (3.5, 2.0)
@@ -171,6 +172,7 @@ class Style:
             "show_ids": True,
             "show_coords": True,
             "show_overlaps": True,
+            "show_carried": True,
         }
         base.update(overrides)
         return cls(**base)

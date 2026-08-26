@@ -99,8 +99,19 @@ class Bench:
         return self
 
     # -- geometry ----------------------------------------------------------
+    def resolve_links(self) -> None:
+        """Let components that name other components look them up.
+
+        Runs before every measurement and every draw, so cable runs and stage
+        payload outlines track the components they reference.
+        """
+        comps = self.by_id
+        for comp in self.components:
+            comp.resolve_links(comps)
+
     def geometry_bbox(self) -> BBox:
         """Bounding box of components and beam paths, ignoring labels."""
+        self.resolve_links()
         boxes = [c.extent() for c in self.components]
         comps = self.by_id
         for beam in self.beams:
@@ -233,9 +244,11 @@ class Bench:
                 self._place_text(ax, style, spec.xy, spec)
 
     def _draw_components(self, ax: Axes, style: Style) -> None:
+        self.resolve_links()
         for comp in self.components:
             transform = comp.transform(ax)
-            for artist in comp.local_patches(style):
+            extra = comp.draft_patches(style) if style.show_carried else []
+            for artist in [*comp.local_patches(style), *extra]:
                 artist.set_transform(transform)
                 self._add(ax, artist)
             for spec in comp.local_texts(style):
@@ -259,10 +272,11 @@ class Bench:
         rotation: float = 0.0,
     ) -> Text:
         p = Vec2.of(xy)
-        text = ax.text(
-            p.x,
-            p.y,
+        text = ax.annotate(
             spec.text,
+            xy=(p.x, p.y),
+            xytext=spec.offset_pt,
+            textcoords="offset points",
             fontsize=spec.resolved_size(style),
             color=style.color(spec.color),
             ha=spec.ha,
@@ -272,7 +286,7 @@ class Bench:
             fontweight=spec.weight,
             fontstyle="italic" if spec.italic else "normal",
             zorder=spec.zorder,
-            clip_on=False,
+            annotation_clip=False,
         )
         self._text_artists.append(text)
         return text

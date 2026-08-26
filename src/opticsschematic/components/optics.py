@@ -27,6 +27,7 @@ from ._draw import (
 from .base import Component, TextSpec, register
 
 __all__ = [
+    "BeamExpander",
     "Beamsplitter",
     "Iris",
     "Lens",
@@ -35,6 +36,7 @@ __all__ = [
     "Polarizer",
     "Shutter",
     "Waveplate",
+    "WedgePlate",
     "Window",
 ]
 
@@ -657,3 +659,165 @@ class Shutter(Component):
     def local_bbox(self) -> BBox:
         w, h = self.size
         return BBox(-w / 2.0, -h / 2.0, w / 2.0, h / 2.0)
+
+
+@register("wedge_plate")
+@dataclass
+class WedgePlate(Component):
+    """A wedged pick-off plate: two *non-parallel* faces.
+
+    The non-parallelism is the whole point -- it is what stops the two surface
+    reflections from overlapping, and what distinguishes this part from a
+    plain beamsplitter -- so the wedge angle is drawn exaggerated.
+
+    Ports ``r1`` and ``r2`` are the front- and back-surface reflections.
+    """
+
+    diameter: float = 25.4
+    thickness: float = 5.0
+    wedge_deg: float = 9.0
+
+    @property
+    def semi(self) -> float:
+        return self.diameter / 2.0
+
+    def _back_offsets(self) -> tuple[float, float]:
+        """Back-face x at ``+semi`` and ``-semi``."""
+        drop = self.semi * np.tan(np.radians(self.wedge_deg))
+        return self.thickness - drop, self.thickness + drop
+
+    def local_patches(self, style: Style) -> list[Artist]:
+        top, bottom = self._back_offsets()
+        return [
+            poly(
+                [(0.0, -self.semi), (0.0, self.semi), (top, self.semi), (bottom, -self.semi)],
+                style,
+                face="substrate",
+                edge="optic_body",
+                lw=style.lw_normal,
+            ),
+            line(
+                [(0.0, -self.semi), (0.0, self.semi)],
+                style,
+                color="optic_face",
+                lw=style.lw_thin,
+                zorder=Z_FACE,
+            ),
+        ]
+
+    def local_ports(self) -> dict[str, tuple[float, float]]:
+        top, bottom = self._back_offsets()
+        back = (top + bottom) / 2.0
+        return {
+            "center": (back / 2.0, 0.0),
+            "in": (0.0, 0.0),
+            "out": (back, 0.0),
+            "r1": (0.0, 0.0),
+            "r2": (back, 0.0),
+            "top": (0.0, self.semi),
+            "bottom": (0.0, -self.semi),
+        }
+
+    def local_bbox(self) -> BBox:
+        top, bottom = self._back_offsets()
+        return BBox(0.0, -self.semi, max(top, bottom), self.semi)
+
+
+@register("beam_expander")
+@dataclass
+class BeamExpander(Component):
+    """A Galilean beam expander: a stepped housing over a negative and a
+    positive element, with the magnification on a badge.
+
+    Parameters
+    ----------
+    magnification:
+        Drawn as ``"5x"``.  A bare number is formatted for you.
+    length:
+        Housing length along the optical axis, mm.
+    input_diameter / output_diameter:
+        Barrel diameters at the two ends, mm.
+    """
+
+    magnification: float | str | None = None
+    length: float = 62.0
+    input_diameter: float = 14.0
+    output_diameter: float = 34.0
+    wall: float = 3.0
+
+    @property
+    def _split(self) -> float:
+        """Where the small barrel steps up to the large one."""
+        return self.length * 0.34
+
+    def local_patches(self, style: Style) -> list[Artist]:
+        li, lo = self._split, self.length - self._split
+        hi = self.input_diameter / 2.0 + self.wall
+        ho = self.output_diameter / 2.0 + self.wall
+        artists: list[Artist] = [
+            rect(
+                (0.0, -hi),
+                li,
+                2 * hi,
+                style,
+                face="substrate",
+                edge="housing",
+                lw=style.lw_normal,
+                zorder=Z_BODY - 0.5,
+            ),
+            rect(
+                (li, -ho),
+                lo,
+                2 * ho,
+                style,
+                face="substrate",
+                edge="housing",
+                lw=style.lw_normal,
+                zorder=Z_BODY - 0.5,
+            ),
+        ]
+        # negative element at the input, positive element at the output
+        neg = Lens(
+            id=f"{self.id}__neg", variant="biconcave", diameter=self.input_diameter, thickness=1.6
+        )
+        pos = Lens(
+            id=f"{self.id}__pos", variant="biconvex", diameter=self.output_diameter, thickness=3.0
+        )
+        for lens, x in ((neg, li * 0.55), (pos, self.length - lo * 0.3)):
+            for patch in lens.local_patches(style):
+                patch.set_xy(np.asarray(patch.get_xy()) + np.array([x, 0.0]))
+                patch.set_zorder(Z_BODY)
+                artists.append(patch)
+        return artists
+
+    def local_texts(self, style: Style) -> list[TextSpec]:
+        if self.magnification in (None, ""):
+            return []
+        mag = self.magnification
+        text = f"{mag:g}x" if isinstance(mag, (int, float)) else str(mag)
+        ho = self.output_diameter / 2.0 + self.wall
+        return [
+            TextSpec(
+                xy=(self.length / 2.0, ho),
+                offset_pt=(0.0, 1.5),
+                text=text,
+                size_token="badge",
+                color="text_muted",
+                ha="center",
+                va="bottom",
+                zorder=Z_FACE + 1.0,
+            )
+        ]
+
+    def local_ports(self) -> dict[str, tuple[float, float]]:
+        return {
+            "center": (self.length / 2.0, 0.0),
+            "in": (0.0, 0.0),
+            "out": (self.length, 0.0),
+            "top": (self.length / 2.0, self.output_diameter / 2.0 + self.wall),
+            "bottom": (self.length / 2.0, -(self.output_diameter / 2.0 + self.wall)),
+        }
+
+    def local_bbox(self) -> BBox:
+        ho = self.output_diameter / 2.0 + self.wall
+        return BBox(0.0, -ho, self.length, ho)

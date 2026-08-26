@@ -6,7 +6,12 @@ Importing this package registers every component ``kind`` in
 
 from __future__ import annotations
 
-from . import detectors, optics  # noqa: F401  (imported for registration side effects)
+from . import (  # noqa: F401  (imported for registration side effects)
+    detectors,
+    mechanics,
+    optics,
+    sources,
+)
 from .base import (
     COMPONENT_REGISTRY,
     Component,
@@ -17,7 +22,9 @@ from .base import (
     register,
 )
 from .detectors import BeamStop, Camera, EnergyMeter, Sample
+from .mechanics import Annotation, Dewar, Stage
 from .optics import (
+    BeamExpander,
     Beamsplitter,
     Iris,
     Lens,
@@ -26,15 +33,21 @@ from .optics import (
     Polarizer,
     Shutter,
     Waveplate,
+    WedgePlate,
     Window,
 )
+from .sources import Box, Umbilical
 
 __all__ = [
     "COMPONENT_REGISTRY",
+    "Annotation",
+    "BeamExpander",
     "BeamStop",
     "Beamsplitter",
+    "Box",
     "Camera",
     "Component",
+    "Dewar",
     "EnergyMeter",
     "Iris",
     "Lens",
@@ -43,9 +56,12 @@ __all__ = [
     "Polarizer",
     "Sample",
     "Shutter",
+    "Stage",
     "TextSpec",
+    "Umbilical",
     "UnknownPortError",
     "Waveplate",
+    "WedgePlate",
     "Window",
     "component_kinds",
     "get_component_class",
