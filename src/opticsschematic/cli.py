@@ -11,6 +11,8 @@ render, and 2 on a usage error.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import sys
 import warnings
 from collections.abc import Sequence
@@ -19,6 +21,7 @@ from pathlib import Path
 from . import __version__
 from .bench import Bench
 from .components.base import COMPONENT_REGISTRY, component_kinds
+from .parts import COLUMNS, parts_rows, render_table
 from .schema import BenchValidationError, load_bench
 from .style import FIGURE_WIDTHS_MM, Style
 
@@ -103,6 +106,31 @@ def build_parser() -> argparse.ArgumentParser:
         "--strict",
         action="store_true",
         help="treat label collisions and placement warnings as failures",
+    )
+
+    table = subs.add_parser("table", help="print the parts table for a bench")
+    table.add_argument("bench", type=Path, help="bench description (YAML)")
+    table.add_argument(
+        "-f",
+        "--format",
+        default="markdown",
+        choices=("markdown", "latex", "rows", "csv"),
+        help="output format (default: markdown)",
+    )
+    table.add_argument("-b", "--beam", default=None, metavar="ID", help="walk this beam first")
+    table.add_argument(
+        "--order-by",
+        default="beam",
+        choices=("beam", "id", "kind"),
+        help="row order (default: beam path order)",
+    )
+    table.add_argument(
+        "--no-unrouted",
+        action="store_true",
+        help="leave out components that no beam passes through",
+    )
+    table.add_argument(
+        "-o", "--output", type=Path, default=None, help="write to a file instead of stdout"
     )
 
     kinds = subs.add_parser("kinds", help="list the component kinds this version knows")
@@ -203,7 +231,40 @@ def cmd_kinds(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-COMMANDS = {"render": cmd_render, "check": cmd_check, "kinds": cmd_kinds}
+def cmd_table(args: argparse.Namespace) -> int:
+    bench = _load(args.bench)
+    rows = parts_rows(
+        bench,
+        beam=args.beam,
+        order_by=args.order_by,
+        include_unrouted=not args.no_unrouted,
+    )
+    if args.format == "csv":
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow([heading for _, heading in COLUMNS])
+        writer.writerows([[row[key] for key, _ in COLUMNS] for row in rows])
+        text = buffer.getvalue().rstrip("\n")
+    elif args.format == "rows":
+        text = "\n".join(repr(row) for row in rows)
+    else:
+        text = render_table(rows, format=args.format)
+
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text + "\n", encoding="utf-8")
+        print(f"wrote {args.output}  ({len(rows)} rows)")
+    else:
+        print(text)
+    return EXIT_OK
+
+
+COMMANDS = {
+    "render": cmd_render,
+    "check": cmd_check,
+    "table": cmd_table,
+    "kinds": cmd_kinds,
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -39,6 +39,7 @@ from .components import (
     get_component_class,
 )
 from .geometry import BBox, Vec2
+from .parts import parts_rows
 from .style import FIGURE_WIDTHS_MM, Style
 
 __version__ = "0.1.0"
@@ -77,4 +78,5 @@ __all__ = [
     "__version__",
     "component_kinds",
     "get_component_class",
+    "parts_rows",
 ]

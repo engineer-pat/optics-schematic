@@ -477,6 +477,26 @@ class Bench:
         out.sort(key=lambda r: -r["area_mm2"])
         return out
 
+    # -- parts table --------------------------------------------------------
+    def parts_table(
+        self,
+        format: str = "rows",
+        beam: str | None = None,
+        order_by: str = "beam",
+        include_unrouted: bool = True,
+    ):
+        """The bill of materials, in beam-path order.
+
+        Generated from the same object the figure is drawn from, so the two
+        cannot disagree.  ``format`` is ``rows`` (a list of dicts),
+        ``markdown``, ``latex`` (booktabs) or ``dataframe`` (needs the
+        ``table`` extra).
+        """
+        from .parts import parts_rows, render_table
+
+        rows = parts_rows(self, beam=beam, order_by=order_by, include_unrouted=include_unrouted)
+        return render_table(rows, format=format)
+
     # -- output ------------------------------------------------------------
     def save(
         self,
