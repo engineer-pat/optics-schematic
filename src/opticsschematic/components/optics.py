@@ -184,6 +184,7 @@ class Lens(Component):
     #: YAML keys accepted as an alias for ``variant`` (``kind`` names the
     #: component type, so the lens profile needs its own key)
     VARIANT_ALIASES = ("lens_kind", "profile")
+    EXTRA_KEYS = ("controller", "lens_kind", "profile")
 
     def __post_init__(self) -> None:
         super().__post_init__()

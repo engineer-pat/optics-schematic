@@ -149,11 +149,18 @@ class Component(ABC):
 
     #: set by :func:`register`
     kind: ClassVar[str] = "component"
+    #: YAML keys accepted beyond the dataclass fields (aliases and pass-through
+    #: annotations); anything else in a component entry is a validation error
+    EXTRA_KEYS: ClassVar[tuple[str, ...]] = ("controller",)
+    #: whether a YAML entry must carry an explicit ``pos``
+    requires_pos: ClassVar[bool] = True
     #: components that are decoration rather than hardware are left out of the
     #: parts table's "not on any beam" section
     parts_table_include: ClassVar[bool] = True
 
     def __post_init__(self) -> None:
+        #: line in the source YAML, when the component came from a file
+        self.source_line: int | None = None
         self.pos = tuple(float(v) for v in self.pos)  # type: ignore[assignment]
         self.angle = float(self.angle)
         if isinstance(self.label_pos, (list, tuple)):

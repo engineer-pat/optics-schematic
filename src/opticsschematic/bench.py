@@ -62,6 +62,21 @@ class Bench:
         self._label_boxes: dict[str, BBox] = {}
         self._warned: set[str] = set()
 
+    # -- loading -----------------------------------------------------------
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> Bench:
+        """Load and validate a bench description from a YAML file."""
+        from .schema import load_bench
+
+        return load_bench(path)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any], source: str | None = None) -> Bench:
+        """Validate an already-parsed bench description and build a bench."""
+        from .schema import build_bench
+
+        return build_bench(data, source=source)
+
     # -- container ---------------------------------------------------------
     def _check_duplicate_ids(self) -> None:
         seen: dict[str, int] = {}

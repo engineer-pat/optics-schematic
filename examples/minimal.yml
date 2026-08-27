@@ -1,0 +1,35 @@
+# The smallest bench worth drawing: a beam folded once into a camera.
+meta:
+  title: "Minimal bench"
+  style: publication
+
+components:
+  - id: src
+    kind: box
+    pos: [40, 120]
+    size: [70, 32]
+    title: "Laser"
+
+  - id: lens
+    kind: lens
+    pos: [130, 120]
+    variant: plano_convex
+    label: "Focusing lens"
+    part: "Thorlabs LA1433-C"
+
+  - id: m1
+    kind: mirror
+    pos: [200, 120]
+    angle: 45
+    label: "Fold mirror"
+    part: "Thorlabs PF10-03-P01"
+
+  - id: cam
+    kind: camera
+    pos: [200, 50]
+    angle: -90
+    label: "Camera"
+
+beams:
+  - id: main
+    path: [src, lens, m1, cam]

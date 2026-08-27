@@ -130,6 +130,8 @@ class Umbilical(Component):
     gap: float = 1.6
     waypoints: list[tuple[float, float]] = field(default_factory=list)
     parts_table_include = False
+    #: the route comes from the two boxes, so no explicit position is needed
+    requires_pos = False
 
     def __post_init__(self) -> None:
         super().__post_init__()
