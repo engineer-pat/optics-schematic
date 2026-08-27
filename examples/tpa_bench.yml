@@ -87,6 +87,7 @@ components:
     part: "Thorlabs WP25M-UB"
     vendor: "Thorlabs"
     note: "Wire grid; rejected beam is dumped"
+    label_pos: [-71, -74]
 
   - id: stop1
     kind: beam_stop
@@ -140,8 +141,10 @@ components:
     flip: true
     label: "Flip mirror"
     part: "Thorlabs PF10-03-P01"
+    show_part: false
     vendor: "Thorlabs"
     note: "Flips in to divert the full beam to the M-squared arm"
+    label_pos: [-70, -72]
 
   - id: wedge
     kind: wedge_plate
@@ -185,7 +188,7 @@ components:
     diameter: 22
     label: "M-squared lens"
     note: "Forms the waist the camera scans through"
-    label_pos: [-58, -22]
+    label_pos: [-62, -13]
 
   - id: profiler_m2
     kind: camera
@@ -278,6 +281,7 @@ components:
     part: "Thorlabs GBE02-C"
     vendor: "Thorlabs"
     note: "Achromatic Galilean, 2x"
+    label_pos: [23, 36]
 
   - id: gbe05
     kind: beam_expander
