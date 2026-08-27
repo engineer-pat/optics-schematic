@@ -6,8 +6,8 @@ declarative YAML bench description.
 ![The TPA characterization bench](docs/tpa_bench.png)
 
 *`examples/tpa_bench.yml`, rendered at 180 mm — the width of a two-column
-figure. Every label position in that figure is chosen automatically except
-three.*
+figure. Of its 24 drawn labels, 20 are placed automatically; the four the
+placer flagged as having nowhere to go are set by hand.*
 
 Built for a dissertation figure that had to survive being redrawn a dozen
 times: change a component, re-run, and both the figure **and** the parts table
