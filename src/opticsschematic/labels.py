@@ -30,6 +30,10 @@ __all__ = ["PlacedLabel", "anchor_offset", "place_labels"]
 #: order auto-placement prefers when several sides are equally clear
 PREFERENCE: tuple[str, ...] = ("E", "W", "N", "S", "NE", "SE", "NW", "SW")
 
+#: standoffs auto-placement tries, as multiples of ``style.label_offset_mm``.
+#: The near ring first; a label pushed onto an outer ring grows a leader.
+RING_SCALES: tuple[float, ...] = (1.0, 2.2, 3.6, 5.2)
+
 #: penalty weights, in units of square millimetres of overlap
 _W_COMPONENT = 1.0
 _W_LABEL = 1.5
@@ -47,12 +51,15 @@ class PlacedLabel:
     leader: bool = False
 
 
-def anchor_offset(component_box: BBox, block: BBox, side: str, style: Style) -> Vec2:
+def anchor_offset(
+    component_box: BBox, block: BBox, side: str, style: Style, standoff: float | None = None
+) -> Vec2:
     """Where the centre of ``block`` goes, for a compass ``side``."""
     d = Vec2.of(COMPASS[side])
     if d.norm == 0.0:
         return component_box.center
-    reach = component_box.support(d) + style.label_offset_mm + block.support(d)
+    gap = style.label_offset_mm if standoff is None else standoff
+    reach = component_box.support(d) + gap + block.support(d)
     return component_box.center + d * reach
 
 
@@ -87,7 +94,7 @@ def _penalty(
     return score
 
 
-def _choose_side(
+def _choose_placement(
     component_box: BBox,
     block: BBox,
     component_id: str,
@@ -95,18 +102,28 @@ def _choose_side(
     placed: list[PlacedLabel],
     segments: list[tuple[Vec2, Vec2]],
     style: Style,
-) -> tuple[str, bool]:
-    """Pick a compass side; the flag says whether the choice was forced."""
-    scored: list[tuple[float, int, str]] = []
-    for rank, side in enumerate(PREFERENCE):
-        centre = anchor_offset(component_box, block, side, style)
-        candidate = block.translated(centre.x - block.center.x, centre.y - block.center.y)
-        scored.append((_penalty(candidate, component_id, bench, placed, segments), rank, side))
-    scored.sort()
-    best_score, _, best_side = scored[0]
-    if best_score <= 0.0:
-        return best_side, False
-    return "E", True
+) -> tuple[str, float, bool]:
+    """Pick a side and a standoff.  The flag says the choice was forced.
+
+    Candidates are tried ring by ring: all eight sides at the normal offset
+    first, then further out.  Pushing a label out and letting it grow a leader
+    is what a person does when the near ring is full, and it beats stacking
+    two labels on top of each other.
+    """
+    best: tuple[float, int, int, str, float] | None = None
+    for ring, scale in enumerate(RING_SCALES):
+        standoff = style.label_offset_mm * scale
+        for rank, side in enumerate(PREFERENCE):
+            centre = anchor_offset(component_box, block, side, style, standoff)
+            candidate = block.translated(centre.x - block.center.x, centre.y - block.center.y)
+            score = _penalty(candidate, component_id, bench, placed, segments)
+            if score <= 0.0:
+                return side, standoff, False
+            entry = (score, ring, rank, side, standoff)
+            if best is None or entry < best:
+                best = entry
+    assert best is not None
+    return best[3], best[4], True
 
 
 def _measure(bench: Bench, ax: Axes, texts: list[Text]) -> BBox | None:
@@ -169,8 +186,11 @@ def place_labels(bench: Bench, ax: Axes, style: Style) -> list[PlacedLabel]:
             centre = comp.origin + Vec2(float(side[0]), float(side[1]))
         else:
             key = str(side).strip()
+            standoff: float | None = None
             if key.lower() == "auto":
-                key, forced = _choose_side(box, block, comp.id, bench, placed, segments, style)
+                key, standoff, forced = _choose_placement(
+                    box, block, comp.id, bench, placed, segments, style
+                )
             key = key.upper()
             if key not in COMPASS:
                 raise ValueError(
@@ -178,7 +198,7 @@ def place_labels(bench: Bench, ax: Axes, style: Style) -> list[PlacedLabel]:
                     f"'auto', a compass point ({', '.join(sorted(COMPASS))}) or an "
                     f"[dx, dy] offset in mm"
                 )
-            centre = anchor_offset(box, block, key, style)
+            centre = anchor_offset(box, block, key, style, standoff)
             side = key
 
         _shift(texts, centre.x - block.center.x, centre.y - block.center.y)
@@ -192,7 +212,7 @@ def place_labels(bench: Bench, ax: Axes, style: Style) -> list[PlacedLabel]:
             bench.warn_once(
                 comp.id,
                 f"label for {comp.id!r} ({comp.kind}): no clear space on any side, "
-                f"falling back to label_pos 'E' -- set label_pos explicitly to fix it",
+                f"even pushed out with a leader -- set label_pos explicitly to fix it",
             )
         placed.append(PlacedLabel(comp.id, block, side, texts, leader))
         bench._label_boxes[comp.id] = block

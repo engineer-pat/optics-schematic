@@ -8,5 +8,39 @@ and this project adheres to semantic versioning.
 
 ## [0.1.0] - 2026-08-26
 
+First release.
+
 ### Added
-- Initial release.
+
+- **Bench description in YAML** with strict validation: every problem is
+  reported in one pass with its line number and the offending id, including
+  unknown kinds, unknown keys, missing required fields, duplicate ids,
+  dangling beam references, unknown ports, and bad `carries` / `connect` /
+  `targets` cross-references. Nothing is skipped silently.
+- **20 component kinds**: mirror (with flipper mount), lens (six profiles),
+  polarizer, waveplate, iris, nd_filter, window, beamsplitter, wedge_plate,
+  beam_expander, shutter, box, umbilical, camera, energy_meter, beam_stop,
+  sample, stage, dewar, annotation.
+- **Transform-based placement.** Components draw in local coordinates and are
+  placed with an `Affine2D`; ports and extents use the same transform, so a
+  component correct at 0 degrees is correct at any angle. Text stays
+  horizontal unless a component opts into rotation.
+- **Beam routing** through component ids, `"id:port"` references and explicit
+  waypoints, with dashed conditional branches, a weaker weight for pick-offs,
+  and `taper` for beams whose diameter changes.
+- **Measured label placement**: blocks are drawn, measured from the renderer,
+  then moved. `auto` scores all eight sides against components, other labels
+  and every beam segment, tries progressively larger standoffs, grows leader
+  lines when pushed out, and warns by component id when it cannot find space.
+- **Parts-table export** in beam-path order as rows, Markdown, LaTeX booktabs
+  or a pandas DataFrame, generated from the same object the figure is drawn
+  from so the two cannot drift apart.
+- **Print correctness**: figures created at true physical width (`single` 88,
+  `onehalf` 120, `double` 180 mm), TrueType font embedding for PDF/PS, and
+  editable SVG text with an opt-in `text_as_paths`.
+- **Three style presets** — `publication`, `slide` and `draft` (breadboard
+  grid, component ids, coordinate readout, collisions ringed) — with per-token
+  overrides from YAML.
+- **CLI**: `render`, `check`, `table` and `kinds`.
+- `examples/tpa_bench.yml`, `examples/minimal.yml` and
+  `examples/render_examples.py`.

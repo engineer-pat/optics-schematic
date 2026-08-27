@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="510.23622pt" height="282.777618pt" viewBox="0 0 510.23622 282.777618" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-08-26T21:43:37.084028</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.7, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 282.777618 
+L 510.23622 282.777618 
+L 510.23622 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 85.475177 73.636226 
+L 249.151049 73.636226 
+L 376.454505 73.636226 
+L 376.454505 200.939682 
+" clip-path="url(#p453b42441d)" style="fill: none; stroke: #c0392b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_2">
+    <path d="M 24.551381 102.734159 
+L 146.398974 102.734159 
+Q 149.126905 102.734159 149.126905 100.006228 
+L 149.126905 47.266224 
+Q 149.126905 44.538293 146.398974 44.538293 
+L 24.551381 44.538293 
+Q 21.82345 44.538293 21.82345 47.266224 
+L 21.82345 100.006228 
+Q 21.82345 102.734159 24.551381 102.734159 
+z
+" clip-path="url(#p453b42441d)" style="fill: #dfe4e6; stroke: #4d5656; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 245.513808 96.73271 
+L 245.513808 95.28918 
+L 245.513808 93.84565 
+L 245.513808 92.402119 
+L 245.513808 90.958589 
+L 245.513808 89.515059 
+L 245.513808 88.071529 
+L 245.513808 86.627998 
+L 245.513808 85.184468 
+L 245.513808 83.740938 
+L 245.513808 82.297408 
+L 245.513808 80.853877 
+L 245.513808 79.410347 
+L 245.513808 77.966817 
+L 245.513808 76.523287 
+L 245.513808 75.079756 
+L 245.513808 73.636226 
+L 245.513808 72.192696 
+L 245.513808 70.749166 
+L 245.513808 69.305635 
+L 245.513808 67.862105 
+L 245.513808 66.418575 
+L 245.513808 64.975044 
+L 245.513808 63.531514 
+L 245.513808 62.087984 
+L 245.513808 60.644454 
+L 245.513808 59.200923 
+L 245.513808 57.757393 
+L 245.513808 56.313863 
+L 245.513808 54.870333 
+L 245.513808 53.426802 
+L 245.513808 51.983272 
+L 245.513808 50.539742 
+L 252.788291 50.539742 
+L 253.403596 51.983272 
+L 253.979203 53.426802 
+L 254.515114 54.870333 
+L 255.011327 56.313863 
+L 255.467844 57.757393 
+L 255.884663 59.200923 
+L 256.261786 60.644454 
+L 256.599211 62.087984 
+L 256.896939 63.531514 
+L 257.15497 64.975044 
+L 257.373304 66.418575 
+L 257.551941 67.862105 
+L 257.69088 69.305635 
+L 257.790123 70.749166 
+L 257.849669 72.192696 
+L 257.869517 73.636226 
+L 257.849669 75.079756 
+L 257.790123 76.523287 
+L 257.69088 77.966817 
+L 257.551941 79.410347 
+L 257.373304 80.853877 
+L 257.15497 82.297408 
+L 256.896939 83.740938 
+L 256.599211 85.184468 
+L 256.261786 86.627998 
+L 255.884663 88.071529 
+L 255.467844 89.515059 
+L 255.011327 90.958589 
+L 254.515114 92.402119 
+L 253.979203 93.84565 
+L 253.403596 95.28918 
+L 252.788291 96.73271 
+z
+" clip-path="url(#p453b42441d)" style="fill: #dfe4e6; stroke: #7f8c8d; stroke-width: 0.9; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 392.786186 89.967907 
+L 399.215981 83.538111 
+L 366.55262 50.87475 
+L 360.122825 57.304545 
+z
+" clip-path="url(#p453b42441d)" style="fill: #dfe4e6; stroke: #7f8c8d; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 354.631056 213.670027 
+L 354.631056 260.954168 
+L 398.277955 260.954168 
+L 398.277955 213.670027 
+z
+" clip-path="url(#p453b42441d)" style="fill: #4d5656; stroke: #4d5656; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 365.54278 200.939682 
+L 365.54278 213.670027 
+L 387.36623 213.670027 
+L 387.36623 200.939682 
+z
+" clip-path="url(#p453b42441d)" style="fill: #7f8c8d; stroke: #4d5656; stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 392.786186 89.967907 
+L 360.122825 57.304545 
+" clip-path="url(#p453b42441d)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.4"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 365.54278 200.939682 
+L 387.36623 200.939682 
+" clip-path="url(#p453b42441d)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.9"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #111111" x="85.475177" y="75.114976" transform="rotate(-0 85.475177 75.114976)">Laser</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #111111" x="251.691663" y="27.848146" transform="rotate(-0 251.691663 27.848146)">Focusing lens</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #5d6d7e" x="251.691663" y="36.288303" transform="rotate(-0 251.691663 36.288303)">Thorlabs LA1433-C</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #111111" x="450.308827" y="68.865866" transform="rotate(-0 450.308827 68.865866)">Fold mirror</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #5d6d7e" x="450.308827" y="77.306022" transform="rotate(-0 450.308827 77.306022)">Thorlabs PF10-03-P01</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #111111" x="426.7133" y="233.425675" transform="rotate(-0 426.7133 233.425675)">Camera</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p453b42441d">
+   <rect x="0" y="0" width="510.23622" height="282.777618"/>
+  </clipPath>
+ </defs>
+</svg>

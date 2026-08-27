@@ -26,8 +26,10 @@ class Stage(Component):
         Axis letter drawn on the stage (``"X"``, ``"Y"``, ``"Z"``).
     travel_direction:
         ``"x"`` (default) draws the travel arrow along the stage's own long
-        axis; ``"y"`` draws it across.  Rotate the stage itself to point the
-        travel anywhere else.
+        axis; ``"y"`` draws it across; ``"none"`` draws no arrow, for a stage
+        whose travel is out of the drawing plane and would otherwise be
+        claimed as an in-plane direction.  Rotate the stage itself to point
+        the travel anywhere else.
     carries:
         Component ids this stage carries.  Used by the parts table, and drawn
         as a light outline in the draft style so a stacked assembly is
@@ -43,9 +45,9 @@ class Stage(Component):
         super().__post_init__()
         self.size = (float(self.size[0]), float(self.size[1]))
         direction = str(self.travel_direction).strip().lower()
-        if direction not in ("x", "y"):
+        if direction not in ("x", "y", "none"):
             raise ValueError(
-                f"stage {self.id!r}: travel_direction must be 'x' or 'y', "
+                f"stage {self.id!r}: travel_direction must be 'x', 'y' or 'none', "
                 f"got {self.travel_direction!r}"
             )
         self.travel_direction = direction
@@ -76,7 +78,6 @@ class Stage(Component):
 
     def local_patches(self, style: Style) -> list[Artist]:
         w, h = self.size
-        start, end = self._travel_span()
         artists: list[Artist] = [
             rect(
                 (-w / 2.0, -h / 2.0),
@@ -88,9 +89,13 @@ class Stage(Component):
                 lw=style.lw_thin,
                 alpha=0.35,
                 zorder=Z_BODY - 1.0,
-            ),
-            double_arrow(start, end, style, color="housing", lw=style.lw_thin, head=2.4),
+            )
         ]
+        if self.travel_direction != "none":
+            start, end = self._travel_span()
+            artists.append(
+                double_arrow(start, end, style, color="housing", lw=style.lw_thin, head=2.4)
+            )
         return artists
 
     def draft_patches(self, style: Style) -> list[Artist]:

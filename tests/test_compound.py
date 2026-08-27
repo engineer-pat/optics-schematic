@@ -171,8 +171,15 @@ def test_stage_unknown_payload_id_names_the_offender():
 
 
 def test_stage_travel_direction_is_validated():
-    with pytest.raises(ValueError, match="travel_direction must be 'x' or 'y'"):
+    with pytest.raises(ValueError, match="travel_direction must be"):
         Stage(id="s", pos=(0, 0), travel_direction="diagonal")
+
+
+def test_stage_travel_none_draws_no_arrow():
+    """A stage whose travel is out of the drawing plane must not claim one."""
+    with_arrow = Stage(id="s", pos=(0, 0)).local_patches(STYLE)
+    without = Stage(id="s", pos=(0, 0), travel_direction="none").local_patches(STYLE)
+    assert len(without) == len(with_arrow) - 1
 
 
 def test_stage_axis_letter_is_drawn():

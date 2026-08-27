@@ -216,3 +216,13 @@ def test_shutter_controller_becomes_a_third_label_line():
         "SH05R",
         "KSC101",
     ]
+
+
+def test_show_part_drops_the_catalogue_line_only():
+    style = Style.publication()
+    full = Mirror(id="m", pos=(0, 0), label="Fold mirror", part="PF10-03-P01")
+    terse = Mirror(id="m", pos=(0, 0), label="Fold mirror", part="PF10-03-P01", show_part=False)
+    assert [line[0] for line in full.label_lines(style)] == ["Fold mirror", "PF10-03-P01"]
+    assert [line[0] for line in terse.label_lines(style)] == ["Fold mirror"]
+    # the part is still there for the parts table
+    assert terse.part == "PF10-03-P01"

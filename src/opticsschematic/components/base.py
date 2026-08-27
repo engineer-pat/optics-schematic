@@ -134,6 +134,10 @@ class Component(ABC):
     hide_label:
         Draw the component without its label block (it still appears in the
         parts table).
+    show_part:
+        Draw the catalogue number under the name.  Set it false on the second
+        and later copies of a repeated part: the figure stays readable and the
+        parts table still carries every number.
     """
 
     id: str
@@ -145,6 +149,7 @@ class Component(ABC):
     note: str | None = None
     label_pos: str | tuple[float, float] = "auto"
     hide_label: bool = False
+    show_part: bool = True
     extra: dict[str, Any] = field(default_factory=dict, repr=False)
 
     #: set by :func:`register`
@@ -238,7 +243,7 @@ class Component(ABC):
         lines: list[tuple[str, str, str]] = []
         if self.label:
             lines.append((self.label, "label", "text"))
-        if self.part:
+        if self.part and self.show_part:
             lines.append((self.part, "part", "text_muted"))
         controller = getattr(self, "controller", None) or (self.extra or {}).get("controller")
         if controller:

@@ -1,0 +1,423 @@
+# Two-photon-absorption single-event-effects bench.
+#
+# Coordinates are optical-table millimetres, origin bottom-left.  Spacings are
+# physical-ish but deliberately compressed: at 180 mm print width an 8 pt label
+# is a large object compared with a 25 mm optic, so a bench drawn at true
+# 1.5 m scale cannot carry this many labels.  Topology and orientation are
+# faithful; distances are not.
+#
+# Mirror angle convention: the reflective face is the local x = 0 plane, so
+# angle 45 draws a "\" mirror and angle -45 a "/" mirror.  Adding 180 keeps the
+# same surface and moves the coating to the other side, which is how each
+# mirror below is made to face the beam that arrives at it.
+
+meta:
+  title: "TPA characterization bench"
+  description: >
+    Ekspla PL2230 / PG400 source, crossed-polariser attenuator, wedge pick-off
+    diagnostics, periscope, 10x total beam expansion, and an aspheric focus
+    through a dewar window onto the ROIC under test.
+  style: publication
+  # set this to a pitch in mm (25.0) to get the breadboard grid
+  # back while hand-placing components
+  grid: false
+
+components:
+
+  # -- source ---------------------------------------------------------------
+
+  - id: laser
+    kind: box
+    pos: [125, 385]
+    size: [215, 32]
+    title: "Nd:YAG pump laser"
+    part: "Ekspla PL2230"
+    note: "Pump source"
+
+  - id: opg
+    kind: box
+    pos: [125, 340]
+    size: [215, 32]
+    title: "Optical parametric generator"
+    part: "Ekspla PG400"
+    note: "Tunable output; drives the whole bench"
+
+  - id: umbilical
+    kind: umbilical
+    connect: [laser, opg]
+
+  # -- conditioning ---------------------------------------------------------
+
+  - id: coll
+    kind: lens
+    pos: [248, 340]
+    variant: plano_convex
+    diameter: 25.4
+    label: "Collimating lens"
+    part: "Thorlabs LA1433-C"
+    vendor: "Thorlabs"
+    note: "Spherical; collimates the OPG output"
+
+  - id: shutter
+    kind: shutter
+    pos: [286, 340]
+    label: "Shutter"
+    part: "Thorlabs SH05R"
+    controller: "Thorlabs KSC101 K-Cube"
+    vendor: "Thorlabs"
+    note: "Motorised; gates single shots onto the device"
+
+  - id: m1
+    kind: mirror
+    pos: [327, 340]
+    angle: 45
+    label: "Fold mirror"
+    part: "Thorlabs PF10-03-P01"
+    vendor: "Thorlabs"
+    note: "Turns the beam down the attenuator column"
+
+  # -- attenuator: crossed wire-grid polarisers -----------------------------
+
+  - id: pol1
+    kind: polarizer
+    pos: [327, 300]
+    angle: 90
+    variant: wire_grid
+    label: "Polariser (fixed)"
+    part: "Thorlabs WP25M-UB"
+    vendor: "Thorlabs"
+    note: "Wire grid; rejected beam is dumped"
+
+  - id: stop1
+    kind: beam_stop
+    pos: [371, 300]
+    label: "Beam stop"
+    note: "Dumps the rejected polarisation"
+
+  - id: pol2
+    kind: polarizer
+    pos: [327, 262]
+    angle: 90
+    variant: wire_grid
+    rotatable: true
+    label: "Polariser (rotating)"
+    part: "Thorlabs WP25M-UB"
+    show_part: false
+    vendor: "Thorlabs"
+    note: "Wire grid on a motorised rotation mount; sets pulse energy"
+
+  - id: stop2
+    kind: beam_stop
+    pos: [371, 262]
+    label: "Beam stop"
+    note: "Dumps the rejected polarisation"
+
+  - id: iris
+    kind: iris
+    pos: [327, 226]
+    angle: 90
+    aperture: 9
+    label: "Iris"
+    part: "Thorlabs ID25Z"
+    vendor: "Thorlabs"
+    note: "Trims the beam wings"
+
+  - id: m2
+    kind: mirror
+    pos: [327, 190]
+    angle: 225
+    label: "Fold mirror"
+    part: "Thorlabs PF10-03-P01"
+    show_part: false
+    vendor: "Thorlabs"
+
+  # -- diagnostic pick-offs -------------------------------------------------
+
+  - id: flip
+    kind: mirror
+    pos: [346, 190]
+    angle: 45
+    flip: true
+    label: "Flip mirror"
+    part: "Thorlabs PF10-03-P01"
+    vendor: "Thorlabs"
+    note: "Flips in to divert the full beam to the M-squared arm"
+
+  - id: wedge
+    kind: wedge_plate
+    pos: [400, 190]
+    angle: -65
+    wedge_deg: 9
+    label: "Wedge beamsplitter"
+    part: "Thorlabs BSF2550"
+    vendor: "Thorlabs"
+    note: "Non-parallel faces; two surface reflections feed the diagnostics"
+    label_pos: [55, -35]
+
+  # The two surface reflections are drawn with an exaggerated angular
+  # separation so both detectors fit on the page.  On the bench they differ by
+  # roughly twice the wedge angle.
+  - id: energy_meter
+    kind: energy_meter
+    pos: [474, 128]
+    angle: -40
+    label: "Energy meter"
+    part: "Coherent J-10MB-LE EnergyMax"
+    vendor: "Coherent"
+    note: "Shot-by-shot pulse energy from the first surface reflection"
+
+  - id: profiler_wedge
+    kind: camera
+    pos: [432, 90]
+    angle: -72
+    label: "Beam profiler"
+    part: "DataRay WinCamD-LCM-NE-1310"
+    vendor: "DataRay"
+    note: "Delivered spatial profile from the second surface reflection"
+
+  # -- M-squared arm (used with the flip mirror in) -------------------------
+
+  - id: lens_m2
+    kind: lens
+    pos: [346, 150]
+    angle: 90
+    variant: plano_convex
+    diameter: 22
+    label: "M-squared lens"
+    note: "Forms the waist the camera scans through"
+    label_pos: [-58, -22]
+
+  - id: profiler_m2
+    kind: camera
+    pos: [346, 112]
+    angle: -90
+    size: [22, 20]
+    snout: 6
+    travel: "z"
+    label: "Profiler, M-squared kit"
+    part: "DataRay WinCamD-LCM-NE-1310"
+    show_part: false
+    vendor: "DataRay"
+    note: "Scans the waist to measure beam quality"
+
+  - id: stage_m2
+    kind: stage
+    pos: [383, 112]
+    angle: 90
+    size: [48, 14]
+    axis: "Z"
+    label: "Translation stage"
+    note: "Carries the M-squared camera through the waist"
+    carries: [profiler_m2]
+    hide_label: true
+
+  # -- delivery line --------------------------------------------------------
+
+  - id: m3
+    kind: mirror
+    pos: [455, 190]
+    angle: -45
+    label: "Fold mirror"
+    part: "Thorlabs PF10-03-P01"
+    show_part: false
+    vendor: "Thorlabs"
+
+  - id: nd
+    kind: nd_filter
+    pos: [455, 232]
+    angle: 90
+    count: 2
+    label: "ND filters"
+    note: "Coarse energy trim"
+
+  - id: peri_lo
+    kind: mirror
+    pos: [455, 275]
+    angle: 135
+    label: "Periscope mirror (lower)"
+    part: "Thorlabs PF10-03-P01"
+    vendor: "Thorlabs"
+    hide_label: true
+
+  - id: peri_up
+    kind: mirror
+    pos: [500, 275]
+    angle: -45
+    label: "Periscope mirror (upper)"
+    part: "Thorlabs PF10-03-P01"
+    vendor: "Thorlabs"
+    hide_label: true
+
+  - id: peri_note
+    kind: annotation
+    pos: [477, 312]
+    text: "Periscope"
+    targets: [peri_lo, peri_up]
+
+  - id: m4
+    kind: mirror
+    pos: [500, 355]
+    angle: 135
+    label: "Fold mirror (on stage)"
+    part: "Thorlabs PF10-03-P01"
+    show_part: false
+    vendor: "Thorlabs"
+    note: "First of the stage-mounted delivery optics"
+
+  # TODO: confirm expander order on bench -- 2x before 5x is inferred from the
+  # input apertures (GBE02-C takes the smaller beam), not confirmed against the
+  # hardware.
+  - id: gbe02
+    kind: beam_expander
+    pos: [522, 355]
+    magnification: 2
+    length: 46
+    input_diameter: 10
+    output_diameter: 20
+    label: "2x expander"
+    part: "Thorlabs GBE02-C"
+    vendor: "Thorlabs"
+    note: "Achromatic Galilean, 2x"
+
+  - id: gbe05
+    kind: beam_expander
+    pos: [588, 355]
+    magnification: 5
+    length: 58
+    input_diameter: 20
+    output_diameter: 40
+    label: "5x expander"
+    part: "Thorlabs GBE05-C"
+    vendor: "Thorlabs"
+    note: "Achromatic Galilean, 5x"
+
+  - id: asph
+    kind: lens
+    pos: [672, 355]
+    variant: aspheric
+    diameter: 76
+    thickness: 8
+    label: "Aspheric lens"
+    part: "Thorlabs AL100200-C"
+    vendor: "Thorlabs"
+    note: "100 mm diameter, 200 mm EFL"
+
+  - id: dewar
+    kind: dewar
+    pos: [765, 355]
+    radius: 68
+    window: [180, 55]
+    label: "Dewar"
+    note: "Cooled enclosure; entrance window faces the delivery optics"
+    label_pos: E
+
+  - id: roic
+    kind: sample
+    pos: [765, 355]
+    size: [3, 20]
+    label: "ROIC"
+    note: "Device under test"
+    label_pos: W
+
+  # -- stage stack under the delivery optics --------------------------------
+  #
+  # One physical stack of three Newport stages.  Only the bottom one is
+  # labelled; the other two would repeat the same block.
+
+  - id: stage_z
+    kind: stage
+    pos: [620, 322]
+    size: [185, 14]
+    axis: "Z"
+    travel_direction: x
+    label: "Translation stage, Z"
+    part: "Newport IMS300LM-S"
+    vendor: "Newport"
+    note: "Along the beam; sets focus depth in the device"
+    carries: [m4, gbe02, gbe05, asph]
+    hide_label: true
+
+  - id: stage_x
+    kind: stage
+    pos: [620, 305]
+    size: [185, 14]
+    axis: "X"
+    travel_direction: y
+    label: "Translation stage, X"
+    part: "Newport IMS300LM-S"
+    vendor: "Newport"
+    note: "Across the beam, in the table plane"
+    carries: [m4, gbe02, gbe05, asph]
+    hide_label: true
+
+  # Y travel is out of the table plane, so its arrow is indicative only.
+  - id: stage_y
+    kind: stage
+    pos: [620, 288]
+    size: [185, 14]
+    axis: "Y"
+    travel_direction: none
+    label: "Newport stage stack (X / Z / Y)"
+    part: "IMS300LM-S, IMS300LM-S, IMS300V"
+    vendor: "Newport"
+    note: "Vertical, out of the table plane"
+    carries: [m4, gbe02, gbe05, asph]
+
+beams:
+
+  # The main path is split at each expander because the drawn beam width
+  # changes there.  The parts table walks beams in declaration order, so the
+  # table still reads end to end.
+  - id: main
+    path:
+      - "opg:out"
+      - coll
+      - shutter
+      - m1
+      - pol1
+      - pol2
+      - iris
+      - m2
+      - flip
+      - wedge
+      - m3
+      - nd
+      - peri_lo
+      - peri_up
+      - m4
+      - "gbe02:in"
+
+  - id: main_2x
+    path: ["gbe02:out", "gbe05:in"]
+    taper: [10, 10]
+
+  - id: main_5x
+    path: ["gbe05:out", asph]
+    taper: [40, 40]
+
+  - id: main_focus
+    path: [asph, roic]
+    taper: [40, 2]
+
+  # Flip-in branch: dashed, because it only exists when the flipper is up.
+  - id: m2_branch
+    path: ["flip:reflect", lens_m2, profiler_m2]
+    style: dashed
+
+  # Wedge surface reflections: lighter colour *and* a thinner line, so the
+  # hierarchy survives greyscale printing.
+  - id: pickoff_energy
+    path: ["wedge:r1", energy_meter]
+    color: beam_weak
+
+  - id: pickoff_profile
+    path: ["wedge:r2", profiler_wedge]
+    color: beam_weak
+
+  - id: reject_pol1
+    path: [pol1, stop1]
+    color: beam_weak
+
+  - id: reject_pol2
+    path: [pol2, stop2]
+    color: beam_weak
