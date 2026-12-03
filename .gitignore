@@ -13,3 +13,12 @@ result_images/
 *.swp
 .DS_Store
 .scratch/
+
+# Generated figures.  docs/ is build output: only the two small images the
+# README needs to document the library itself are tracked (gallery.png,
+# minimal.png).  Everything else -- including every tpa_bench render, which is
+# a thesis deliverable rather than library content -- is regenerated with
+#   python examples/render_examples.py
+docs/*
+!docs/gallery.png
+!docs/minimal.png

@@ -3,15 +3,22 @@
 Publication-quality optical bench schematics, drawn with matplotlib from a
 declarative YAML bench description.
 
-![The TPA characterization bench](docs/tpa_bench.png)
-
-*`examples/tpa_bench.yml`, rendered at 180 mm — the width of a two-column
-figure. Of its 24 drawn labels, 20 are placed automatically; the four the
-placer flagged as having nowhere to go are set by hand.*
+![Every component kind](docs/gallery.png)
 
 Built for a dissertation figure that had to survive being redrawn a dozen
 times: change a component, re-run, and both the figure **and** the parts table
 update together.
+
+`examples/tpa_bench.yml` is the worked reference — a full two-photon-absorption
+single-event-effects bench, 33 components and 9 beams, which renders to a
+180 mm two-column figure. Of its 24 drawn labels, 20 are placed automatically;
+the four the placer flagged as having nowhere to go are set by hand. Render it
+with:
+
+```bash
+opticsschematic render examples/tpa_bench.yml -o tpa_bench.pdf --width double
+opticsschematic table  examples/tpa_bench.yml --format markdown
+```
 
 ---
 
@@ -159,9 +166,8 @@ opticsschematic check bench.yml
 
 ## Component gallery
 
-![Every component kind](docs/gallery.png)
-
-Every kind, rendered by `examples/render_examples.py`. `opticsschematic kinds`
+Every kind is in the image at the top of this file, rendered by
+`examples/render_examples.py`. `opticsschematic kinds`
 lists them from the command line; add `-v` for ports and accepted keys.
 
 Lens variants are `plano_convex`, `biconvex`, `plano_concave`, `biconcave`,
@@ -266,7 +272,8 @@ apart.** They are generated from the same object in the same run. A part
 number that changes in the figure changes in the table; a component deleted
 from the bench disappears from both. No transcription step, nothing to forget.
 
-The full generated table is in [`docs/tpa_bench_parts.md`](docs/tpa_bench_parts.md).
+For the full table, run `opticsschematic table examples/tpa_bench.yml` -- 31
+rows, 25 of them in beam-path order.
 
 ## Validation
 
@@ -469,9 +476,13 @@ Change these only deliberately — several things depend on each of them.
 - The repo currently lives inside a OneDrive folder. OneDrive syncs `.git/`
   too, which can corrupt a repository if it syncs mid-write. Consider moving
   the working copy outside OneDrive now that there is a remote.
-- `docs/` holds generated figures that are committed on purpose, so the README
-  renders on GitHub and so a thesis build works without the package installed.
-  They are build outputs; regenerate rather than hand-editing them.
+- `docs/` is build output and is gitignored apart from the two images the
+  README needs (`gallery.png`, `minimal.png`). Rendered benches are
+  deliverables, not library content, so they are deliberately not tracked --
+  regenerate them with `python examples/render_examples.py`. If you add a
+  figure the README must show, add a matching `!docs/...` line to
+  `.gitignore`; otherwise it will silently not be committed and the image
+  will 404 on GitHub.
 
 ## Licence
 
