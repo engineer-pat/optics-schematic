@@ -162,6 +162,15 @@ class Component(ABC):
     #: components that are decoration rather than hardware are left out of the
     #: parts table's "not on any beam" section
     parts_table_include: ClassVar[bool] = True
+    #: how :func:`~opticsschematic.reflections.check_reflections` treats a beam
+    #: that turns here: ``"mirror"`` reflects from its coated front face only,
+    #: ``"splitter"`` reflects from either face and also transmits,
+    #: ``"transmissive"`` must not turn a beam at all, and ``None`` (sources,
+    #: detectors, boxes, ...) is not checked
+    optical_role: ClassVar[str | None] = None
+    #: ports that lie on the reflecting surface; a beam vertex at any other
+    #: port of a mirror or splitter is not checked
+    REFLECT_PORTS: ClassVar[tuple[str, ...]] = ("center", "in", "out", "reflect", "face")
 
     def __post_init__(self) -> None:
         #: line in the source YAML, when the component came from a file
@@ -228,6 +237,26 @@ class Component(ABC):
                 f"available ports: {', '.join(sorted(ports))}"
             )
         return self.to_global(ports[key])
+
+    def local_surface_normal(self, port: str | None = None) -> tuple[float, float] | None:
+        """Outward normal of the reflecting surface ``port`` lies on, in local coordinates.
+
+        ``None`` when the component does not reflect or the port is not on its
+        reflecting surface.  The default is the local ``x = 0`` plane facing
+        ``-x``, which is the convention every flat optic here is drawn in.
+        """
+        if self.optical_role not in ("mirror", "splitter"):
+            return None
+        if (port or "center").strip() not in self.REFLECT_PORTS:
+            return None
+        return (-1.0, 0.0)
+
+    def surface_normal(self, port: str | None = None) -> Vec2 | None:
+        """:meth:`local_surface_normal` rotated into table coordinates."""
+        n = self.local_surface_normal(port)
+        if n is None:
+            return None
+        return Vec2.of(n).rotated(self.angle).unit()
 
     def ports(self) -> dict[str, Vec2]:
         return {k: self.to_global(v) for k, v in self.local_ports().items()}
