@@ -1,5 +1,7 @@
 # opticsschematic
 
+[![CI](https://github.com/engineer-pat/optics-schematic/actions/workflows/ci.yml/badge.svg)](https://github.com/engineer-pat/optics-schematic/actions/workflows/ci.yml)
+
 Publication-quality optical bench schematics, drawn with matplotlib from a
 declarative YAML bench description.
 
@@ -385,11 +387,18 @@ not obvious from reading the code.
 All seven build stages are done: packaging, the component library, labels,
 the YAML loader, the parts table, and the reference bench. 168 tests pass,
 `ruff check` and `ruff format --check` are clean, and the wheel builds. CI
-(ruff + pytest on 3.10 and 3.12) is configured but had not run at the time of
-the first push — **check the first Actions run before trusting it.** The
-likely failure is a font difference on Linux changing measured label extents;
-if a label-placement test is flaky there, loosen the assertion rather than the
-placement code.
+(ruff + pytest on 3.10 and 3.12) is green on Linux as well as the Windows
+machine it was developed on.
+
+If a label-placement test ever does go flaky on another platform, suspect a
+font difference changing measured text extents, and loosen the assertion
+rather than the placement code — the assertions about *relative* placement
+(this label is east of that one, these two do not overlap) are the meaningful
+ones; any assertion on an absolute millimetre value is the fragile kind.
+
+The CI workflow pins `actions/checkout@v4` and `actions/setup-python@v5`,
+which GitHub now runs on Node 24 with a deprecation warning. Harmless, but
+worth bumping next time the workflow is touched.
 
 ### Load-bearing decisions, and why
 
