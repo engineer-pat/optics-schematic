@@ -35,8 +35,8 @@ dev = ["pytest>=7.0", "ruff>=0.4", "pytest-mpl>=0.16"]
 opticsschematic = "opticsschematic.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/pfinnerty/optics-schematic"
-Source = "https://github.com/pfinnerty/optics-schematic"
+Homepage = "https://github.com/engineer-pat/optics-schematic"
+Source = "https://github.com/engineer-pat/optics-schematic"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/opticsschematic"]

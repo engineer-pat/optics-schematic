@@ -29,7 +29,7 @@ update together.
 ## Install
 
 ```bash
-pip install "opticsschematic @ git+https://github.com/pfinnerty/optics-schematic.git@v0.1.0"
+pip install "opticsschematic @ git+https://github.com/engineer-pat/optics-schematic.git@v0.1.0"
 ```
 
 Extras: `[table]` adds pandas for `DataFrame` output, `[dev]` adds pytest,
@@ -292,7 +292,7 @@ beam references, unknown ports and bad cross-references in `carries`,
 Install into the project environment, pinned to a tag:
 
 ```bash
-pip install "opticsschematic @ git+https://github.com/pfinnerty/optics-schematic.git@v0.1.0"
+pip install "opticsschematic @ git+https://github.com/engineer-pat/optics-schematic.git@v0.1.0"
 ```
 
 The figure:
@@ -365,6 +365,113 @@ through rotated components, rotated patch vertices, validation messages,
 parts-table ordering, and that `width_mm` produces a figure of exactly that
 physical width with font sizes unchanged. One optional `pytest-mpl` baseline
 covers `minimal.yml` and is marked so CI can skip it if it proves brittle.
+
+---
+
+## Notes for whoever picks this up next
+
+Written at `v0.1.0`, the first release. Everything below is context that is
+not obvious from reading the code.
+
+### State
+
+All seven build stages are done: packaging, the component library, labels,
+the YAML loader, the parts table, and the reference bench. 168 tests pass,
+`ruff check` and `ruff format --check` are clean, and the wheel builds. CI
+(ruff + pytest on 3.10 and 3.12) is configured but had not run at the time of
+the first push — **check the first Actions run before trusting it.** The
+likely failure is a font difference on Linux changing measured label extents;
+if a label-placement test is flaky there, loosen the assertion rather than the
+placement code.
+
+### Load-bearing decisions, and why
+
+Change these only deliberately — several things depend on each of them.
+
+- **Components never do trigonometry.** Each builds its patches in local
+  coordinates and is placed with `Affine2D().rotate_deg(angle).translate(*pos)`.
+  `local_ports()` and `local_bbox()` go through the *same* transform, which is
+  why a component correct at 0° is correct at any angle. If you add a
+  component, give it `local_patches`, `local_bbox` and `local_ports` in local
+  coordinates and let the base class place them.
+- **Label blocks are measured, not estimated.** `labels.py` draws each block
+  at the component centre, reads its true bbox back from the renderer, then
+  moves it. This is unavoidable: text metrics are in points and the
+  point-to-millimetre scale depends on the figure width, so block size is
+  unknowable before a renderer exists. Anything that tries to guess label
+  sizes analytically will be wrong at some widths.
+- **Anything stacked by line height is offset in points**, via
+  `TextSpec.offset_pt` and `annotate(textcoords="offset points")`, never in
+  millimetres. Box captions were originally stacked in data mm and collapsed
+  into each other at 220 mm wide.
+- **`Bench.render()` iterates** up to four times, growing the view to include
+  measured text, because adding a label can change the extent which changes
+  the scale which changes the label's data-space size. It converges in two
+  passes in practice.
+- **`resolve_links()` runs before every render**, so components that name
+  others by id (`carries`, `connect`, `targets`) track them when they move
+  rather than freezing coordinates at construction.
+
+### Known limitations
+
+- **Overlap checking is bounding-box based**, so a large hollow component
+  reads as solid. The ROIC label sits inside the dewar's empty circle, looks
+  correct, and is still reported as a ~480 mm² collision. Auto-placement has
+  the same blind spot: it will not put a label inside a big open shape even
+  when that is the best answer. Fixing it properly means per-component
+  occupancy masks instead of boxes.
+- **Beams are drawn, not ray-traced.** Nothing checks that a mirror at the
+  angle you gave could produce the turn you drew. The angles in
+  `tpa_bench.yml` were verified by hand. A `check_reflections()` pass that
+  warns when a mirror's surface cannot produce its beam's turn was discussed
+  and deferred; it would slot into `opticsschematic check` cleanly and is
+  probably the single most useful next feature.
+- **`examples/tpa_bench.yml` is compressed to about 810 mm wide**, not the
+  real ~1.5 m. At 180 mm print width an 8 pt label is roughly 19 data-mm
+  against a 25 mm optic — labels are physically larger than the parts they
+  name, and a true-scale bench cannot carry this many of them. Topology and
+  every mirror angle are faithful; distances are not. The file says so at the
+  top. If you re-scale it, expect to re-tune labels.
+- Two deliberate departures from the optics are commented in that file: the
+  wedge's two surface reflections are drawn about 25° apart so both detectors
+  fit (really ~2× the wedge angle), and the periscope is a sideways jog
+  because a top view cannot show a vertical raise.
+- **The laser lands in the parts table's "Not on a beam path" section**,
+  because its output reaches the OPG through an umbilical, which is a cable,
+  not a beam. Honest, but if you want it to lead the table, add a short
+  `main_pump` beam from `laser:out` to `opg:in`.
+
+### Working on it
+
+- **Adding a component kind**: subclass `Component`, decorate with
+  `@register("kind_name")`, implement the three local-coordinate methods, add
+  it to `components/__init__.py` and the top-level `__init__.py`, then add it
+  to the gallery list in `examples/render_examples.py`. The strict schema
+  check reads `field_names()` and `EXTRA_KEYS`, so YAML keys work with no
+  extra wiring. Set `requires_pos = False` if it derives its own position and
+  `parts_table_include = False` if it is figure furniture rather than
+  hardware.
+- **After changing any drawing code**, re-run `python examples/render_examples.py`
+  so `docs/` stays in step with the code, and regenerate the baseline if the
+  change is intentional:
+  `pytest --mpl-generate-path=tests/baseline tests/test_baseline.py`.
+- **Tuning a crowded figure**: run `opticsschematic check bench.yml`. It names
+  the labels auto-placement could not resolve and lists every collision with
+  an area. Set `label_pos` on only those. `show_part: false` is the first
+  thing to reach for when a catalogue number repeats — four identical
+  `PF10-03-P01` blocks cost a lot of space for no information.
+- **The draft style is the one to work in**: `--style draft` gives the 25 mm
+  breadboard grid, component ids, a coordinate readout, and rings colliding
+  labels in orange.
+
+### Housekeeping
+
+- The repo currently lives inside a OneDrive folder. OneDrive syncs `.git/`
+  too, which can corrupt a repository if it syncs mid-write. Consider moving
+  the working copy outside OneDrive now that there is a remote.
+- `docs/` holds generated figures that are committed on purpose, so the README
+  renders on GitHub and so a thesis build works without the package installed.
+  They are build outputs; regenerate rather than hand-editing them.
 
 ## Licence
 
