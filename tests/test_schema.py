@@ -32,6 +32,7 @@ components:
     kind: mirror
     pos: [200, 120]
     angle: 45
+    flip: true    # the dashed branch carries on straight when it is flipped out
     label: "Fold mirror"
     part: "Thorlabs PF10-03-P01"
     label_pos: W

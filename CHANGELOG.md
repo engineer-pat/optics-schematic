@@ -8,6 +8,13 @@ and this project adheres to semantic versioning.
 
 ### Added
 
+- **Mirror-angle checking.** `opticsschematic check` (and
+  `Bench.check_reflections()`) applies the law of reflection at every mirror
+  and splitter a beam turns at, flags beams that hit a mirror's back, pass
+  straight through a fixed mirror, or bend at a lens, and names the angle that
+  would produce the drawn turn. Impossible turns fail `check`; tune with
+  `--reflect-tol`, skip with `--no-reflections`. Components opt in through
+  `optical_role` and `REFLECT_PORTS`.
 - **`cryostat` component**: an optical cryostat in section -- vacuum shroud
   (round or rectangular) with a flat entrance window, radiation shield with
   aperture and optional cold window, cold finger, hatched sample block, chip
@@ -18,6 +25,12 @@ and this project adheres to semantic versioning.
   two components, ports or points, aligned or along x / y, with measured or
   supplied text. Tracks the components it names.
 - `examples/cryostat_mount.yml`, and the cryostat in the gallery.
+
+### Fixed
+
+- `examples/tpa_bench.yml`: the wedge beamsplitter was drawn mirror-imaged
+  (angle -65 reflects up, away from both pick-off detectors); now 70. The
+  main beam passes the wedge at `wedge:in`, removing a 2.4 degree kink.
 
 ## [0.1.0] - 2026-08-26
 

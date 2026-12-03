@@ -42,6 +42,7 @@ from .components import (
 )
 from .geometry import BBox, Vec2
 from .parts import parts_rows
+from .reflections import ReflectionProblem, check_reflections
 from .style import FIGURE_WIDTHS_MM, Style
 
 __version__ = "0.1.0"
@@ -69,6 +70,7 @@ __all__ = [
     "Mirror",
     "NDFilter",
     "Polarizer",
+    "ReflectionProblem",
     "Sample",
     "Shutter",
     "Stage",
@@ -80,6 +82,7 @@ __all__ = [
     "WedgePlate",
     "Window",
     "__version__",
+    "check_reflections",
     "component_kinds",
     "get_component_class",
     "parts_rows",

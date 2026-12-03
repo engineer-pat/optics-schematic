@@ -97,10 +97,11 @@ the point the beam actually strikes. `angle: 45` draws a `\` mirror and
 coating to the other side, which is how you make a mirror face the beam that
 arrives at it.
 
-> **Beams are drawn, not traced.** A beam path is a polyline through the
-> components you list. The library does not verify that a mirror at the angle
-> you gave could physically produce the turn you drew. It will draw exactly
-> what you ask for, including something optically impossible.
+> **Beams are drawn, not traced** -- a beam path is a polyline through the
+> components you list -- **but the turns are checked.** `opticsschematic check`
+> applies the law of reflection at every mirror and splitter a beam turns at
+> and tells you the angle that would produce the turn you drew. See
+> [Checking mirror angles](#checking-mirror-angles).
 
 ## Beams
 
@@ -165,6 +166,44 @@ Check placement without opening the figure:
 ```bash
 opticsschematic check bench.yml
 ```
+
+## Checking mirror angles
+
+`opticsschematic check` also walks every beam and applies the law of
+reflection, `d_out = d_in - 2 (d_in . n) n`, wherever it turns:
+
+```
+examples/bad.yml: valid -- 3 components, 1 beams, style 'publication'
+  optics: beam 'main' at mirror 'm1': angle 45 reflects the beam toward -90 deg
+          but it is drawn going 90 deg (180.0 deg off); angle -45 would produce
+          the drawn turn
+  1 beam turn(s) the optics cannot produce; fix the angles named above
+```
+
+| Problem | Meaning |
+|---------|---------|
+| reflection | The drawn outgoing beam is more than `--reflect-tol` (default 1 degree) from what the surface produces. The message names the angle that would work. |
+| back side | The beam hits a mirror's uncoated back. Add 180 to the angle. |
+| pass through | The beam goes straight through a mirror. Set `flip: true` if it is a flip mirror. |
+| transmissive turn | The beam bends at a lens, iris, shutter or expander. |
+
+A beam that *starts* on an optic (`"flip:reflect"`, `"wedge:r1"`, `"bs"`) is
+checked against the direction another beam arrives there from, so branch arms
+are covered. A splitter reflects from either face; a mirror only from its
+coated one. Two things are deliberately not checked: a wedge's back-surface
+reflection (`r2`, which refracts twice and is usually drawn exaggerated), and
+a polariser's reject arm (it leaves through an internal interface the drawing
+does not show). Sources, detectors, boxes and the dewar are not optics, and a
+beam may turn at them freely.
+
+Unlike label collisions, an impossible turn fails `check` without `--strict`,
+because it makes the figure wrong rather than untidy. `--no-reflections` skips
+it. From Python, `bench.check_reflections()` returns the same records.
+
+A new component kind opts in with a class attribute: `optical_role = "mirror"`,
+`"splitter"` or `"transmissive"`, plus `REFLECT_PORTS` naming the ports on its
+reflecting surface. Override `local_surface_normal(port)` if that surface is
+not the local `x = 0` plane.
 
 ## Component gallery
 
@@ -452,7 +491,7 @@ not obvious from reading the code.
 ### State
 
 All seven build stages are done: packaging, the component library, labels,
-the YAML loader, the parts table, and the reference bench. 168 tests pass,
+the YAML loader, the parts table, and the reference bench. 189 tests pass,
 `ruff check` and `ruff format --check` are clean, and the wheel builds. CI
 (ruff + pytest on 3.10 and 3.12) is green on Linux as well as the Windows
 machine it was developed on.
@@ -503,12 +542,13 @@ Change these only deliberately — several things depend on each of them.
   the same blind spot: it will not put a label inside a big open shape even
   when that is the best answer. Fixing it properly means per-component
   occupancy masks instead of boxes.
-- **Beams are drawn, not ray-traced.** Nothing checks that a mirror at the
-  angle you gave could produce the turn you drew. The angles in
-  `tpa_bench.yml` were verified by hand. A `check_reflections()` pass that
-  warns when a mirror's surface cannot produce its beam's turn was discussed
-  and deferred; it would slot into `opticsschematic check` cleanly and is
-  probably the single most useful next feature.
+- **Beams are drawn, not ray-traced**, but every turn is checked against
+  the law of reflection (see [Checking mirror angles](#checking-mirror-angles)).
+  Its first run found the wedge in `tpa_bench.yml` drawn as the mirror image
+  of the orientation its pick-offs needed (angle -65 reflected upward, away
+  from the energy meter); it is now 70. Refraction is not modelled: a wedge's
+  back-surface reflection and the small lateral shift through a thick plate
+  are not checked.
 - **`examples/tpa_bench.yml` is compressed to about 810 mm wide**, not the
   real ~1.5 m. At 180 mm print width an 8 pt label is roughly 19 data-mm
   against a 25 mm optic — labels are physically larger than the parts they
