@@ -211,12 +211,77 @@ Every kind is in the image at the top of this file, rendered by
 `examples/render_examples.py`. `opticsschematic kinds`
 lists them from the command line; add `-v` for ports and accepted keys.
 
+`cryostat` and `dimension` are covered in
+[Cryostat and sample mount](#cryostat-and-sample-mount).
+
 Lens variants are `plano_convex`, `biconvex`, `plano_concave`, `biconcave`,
 `achromat` (drawn with a cement line) and `aspheric` (asymmetric profile),
 selected with `variant:`. The `wedge_plate` is drawn with an exaggerated wedge
 angle because the non-parallel faces are the entire point — it is what
 distinguishes it from a `beamsplitter`, and what separates its two surface
 reflections (ports `r1` and `r2`).
+
+## Cryostat and sample mount
+
+`dewar` says "the device is cold". `cryostat` says how it is mounted: vacuum
+shroud, flat entrance window, radiation shield with its aperture (and an
+optional cold window), cold finger, a hatched copper sample block, chip
+carrier, and the sample itself, all drawn in section and to scale.
+
+![A focused beam entering the cryostat](docs/cryostat_mount.png)
+
+```yaml
+- id: cryo
+  kind: cryostat
+  pos: [140, 0]
+  radius: 60                 # or shape: rect, size: [w, h]
+  shield_window: true
+  sample_offset: 3           # sample centre, off the optical axis
+  sample_label: "DUT"
+  label: "LN2 optical cryostat"
+  part: "Janis VPF-100"
+  dimensions:
+    - window_to_sample
+    - shield_to_sample
+    - mount_thickness
+    - sample_height
+    - sample_offset
+    - {from: mount_face, to: cold_finger, along: x, text: "cold finger"}
+```
+
+The window faces local `-x`; rotate the component to point it anywhere. The
+sample stack is set by `sample_x` (front face, 0 = shroud centre),
+`sample_size`, `carrier_size` (`null` for none) and `mount_size`, each
+`[thickness, height]`.
+
+**Dimensions.** Named callouts (`window_to_sample`, `window_outer_to_sample`,
+`shield_to_sample`, `sample_height`, `sample_offset`, `sample_thickness`,
+`carrier_thickness`, `mount_thickness`, `window_aperture`, `shield_aperture`)
+are measured from the geometry, so they change when the geometry does.
+Each entry can also be a mapping with `offset`, `text`, `value` or `text_at`,
+or `{from, to, along}` between any two of the cryostat's ports. Successive
+callouts stack `dim_spacing` mm apart (default 9). `cryo.dimension_values()`
+returns every named value, for a table or a caption.
+
+**Every feature is a port** -- `window`, `window_inner`, `shield_window`,
+`sample`, `sample_top`, `mount_face`, `cold_finger` and the rest (`opticsschematic
+kinds -v` lists them) -- so a beam can end on `"cryo:sample"` and a
+`dimension` anywhere on the bench can measure to it:
+
+```yaml
+- id: wd
+  kind: dimension
+  start: asph                # a component, "id:port", or [x, y]
+  end: "cryo:sample"
+  along: x                   # aligned (default), x or y
+  offset: 38                 # distance from the features; sign picks the side
+  fmt: "WD {:.0f} mm"        # or text: "WD 200 mm" on a compressed figure
+```
+
+`dimension` works between any two points, not only cryostat ports, tracks the
+components it names when they move, and stays out of the parts table. On a
+figure that is not to scale (like `tpa_bench.yml`), pass `text:` or `value:`
+so the callout states the real distance rather than the drawn one.
 
 ## Styling
 
@@ -421,6 +486,8 @@ covers `minimal.yml` and is marked so CI can skip it if it proves brittle.
 Written at `v0.1.0`, the first release. Everything below is context that is
 not obvious from reading the code.
 
+`cryostat` and `dimension` were added after `v0.1.0`; see the changelog.
+
 ### State
 
 All seven build stages are done: packaging, the component library, labels,
@@ -526,7 +593,7 @@ Change these only deliberately — several things depend on each of them.
   too, which can corrupt a repository if it syncs mid-write. Consider moving
   the working copy outside OneDrive now that there is a remote.
 - `docs/` is build output and is gitignored apart from the two images the
-  README needs (`gallery.png`, `minimal.png`). Rendered benches are
+  README needs (`gallery.png`, `minimal.png`, `cryostat_mount.png`). Rendered benches are
   deliverables, not library content, so they are deliberately not tracked --
   regenerate them with `python examples/render_examples.py`. If you add a
   figure the README must show, add a matching `!docs/...` line to
