@@ -107,6 +107,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="treat label collisions and placement warnings as failures",
     )
+    check.add_argument(
+        "--reflect-tol",
+        type=float,
+        default=1.0,
+        metavar="DEG",
+        help="how far a drawn beam turn may stray from the law of reflection (default: 1)",
+    )
+    check.add_argument(
+        "--no-reflections",
+        action="store_true",
+        help="skip the mirror-angle check",
+    )
 
     table = subs.add_parser("table", help="print the parts table for a bench")
     table.add_argument("bench", type=Path, help="bench description (YAML)")
@@ -202,14 +214,31 @@ def cmd_check(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
 
+    reflections = [] if args.no_reflections else bench.check_reflections(args.reflect_tol)
+    for row in reflections:
+        print(f"  optics: {row['message']}", file=sys.stderr)
+
     problems = len(caught) + len(collisions)
     if problems:
         print(
             f"  {problems} placement problem(s); set label_pos on the components named above",
             file=sys.stderr,
         )
-        return EXIT_FAILED if args.strict else EXIT_OK
-    print("  no label collisions")
+    else:
+        print("  no label collisions")
+    if reflections:
+        # a beam turn no optic could produce is a wrong figure, not a cosmetic
+        # one, so it fails the check even without --strict
+        print(
+            f"  {len(reflections)} beam turn(s) the optics cannot produce; "
+            "fix the angles named above",
+            file=sys.stderr,
+        )
+        return EXIT_FAILED
+    elif not args.no_reflections:
+        print("  every beam turn matches its optic")
+    if problems and args.strict:
+        return EXIT_FAILED
     return EXIT_OK
 
 

@@ -92,6 +92,8 @@ class Mirror(Component):
         Draw a flipper-mount indicator (pivot and swing arc) at the base.
     """
 
+    optical_role = "mirror"
+
     size: float = 25.4
     thickness: float = 5.0
     flip: bool = False
@@ -176,6 +178,8 @@ class Lens(Component):
         Body thickness at the rim, mm.  Widened automatically when a concave
         surface would otherwise eat through the centre.
     """
+
+    optical_role = "transmissive"
 
     diameter: float = 25.4
     variant: str = "plano_convex"
@@ -270,6 +274,9 @@ class Lens(Component):
 class _Slab(Component):
     """Shared behaviour for the thin-plate optics (windows, polarisers, filters)."""
 
+    optical_role = "splitter"
+    REFLECT_PORTS = ("center", "in", "out", "reflect", "front", "back")
+
     diameter: float = 25.4
     thickness: float = 3.0
 
@@ -322,6 +329,11 @@ class Polarizer(_Slab):
     rotatable:
         Draw a rotation indicator, for a polariser in a rotation mount.
     """
+
+    #: the rejected polarisation leaves through an internal interface (a Glan
+    #: prism's cement layer, a cube's hypotenuse) that this edge-on drawing
+    #: does not show, so a reject arm is not checked against the drawn face
+    REFLECT_PORTS = ()
 
     thickness: float = 3.0
     variant: str = "wire_grid"
@@ -564,6 +576,8 @@ class Iris(Component):
         Open gap between the blade tips, mm.
     """
 
+    optical_role = "transmissive"
+
     diameter: float = 25.4
     aperture: float = 8.0
     thickness: float = 4.5
@@ -606,6 +620,8 @@ class Shutter(Component):
     how a shutter and its drive electronics stay associated in the figure and
     in the parts table.
     """
+
+    optical_role = "transmissive"
 
     size: tuple[float, float] = (10.0, 28.0)
     aperture: float = 11.0
@@ -674,6 +690,11 @@ class WedgePlate(Component):
     Ports ``r1`` and ``r2`` are the front- and back-surface reflections.
     """
 
+    optical_role = "splitter"
+    #: only the front surface is checked: the back-surface reflection (r2)
+    #: passes through the glass twice and is drawn exaggerated on purpose
+    REFLECT_PORTS = ("in", "r1")
+
     diameter: float = 25.4
     thickness: float = 5.0
     wedge_deg: float = 9.0
@@ -739,6 +760,8 @@ class BeamExpander(Component):
     input_diameter / output_diameter:
         Barrel diameters at the two ends, mm.
     """
+
+    optical_role = "transmissive"
 
     magnification: float | str | None = None
     length: float = 62.0

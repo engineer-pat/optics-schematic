@@ -149,7 +149,10 @@ components:
   - id: wedge
     kind: wedge_plate
     pos: [400, 190]
-    angle: -65
+    # The coated front face must face down-right for its reflection to reach
+    # the energy meter below; -65 drew the mirror image, which reflected up.
+    # `opticsschematic check` now verifies this.
+    angle: 70
     wedge_deg: 9
     label: "Wedge beamsplitter"
     part: "Thorlabs BSF2550"
@@ -383,7 +386,7 @@ beams:
       - iris
       - m2
       - flip
-      - wedge
+      - "wedge:in"
       - m3
       - nd
       - peri_lo

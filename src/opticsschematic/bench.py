@@ -477,6 +477,18 @@ class Bench:
         out.sort(key=lambda r: -r["area_mm2"])
         return out
 
+    # -- optics checking -----------------------------------------------------
+    def check_reflections(self, tol_deg: float = 1.0) -> list[dict[str, Any]]:
+        """Beam turns the optic at that vertex could not physically produce.
+
+        Applies the law of reflection at every mirror and splitter a beam turns
+        at, and flags beams that bend at a lens, iris, shutter or expander.  One
+        record per problem; see :mod:`opticsschematic.reflections`.
+        """
+        from .reflections import check_reflections
+
+        return [p.as_dict() for p in check_reflections(self, tol_deg=tol_deg)]
+
     # -- parts table --------------------------------------------------------
     def parts_table(
         self,
