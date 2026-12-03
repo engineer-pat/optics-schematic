@@ -215,7 +215,7 @@ def test_wedge_front_reflection_is_checked_back_is_not():
 # -- the reference bench and the CLI ------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["minimal.yml", "tpa_bench.yml"])
+@pytest.mark.parametrize("name", ["minimal.yml", "tpa_bench.yml", "cryostat_mount.yml"])
 def test_examples_are_optically_consistent(name):
     assert Bench.from_yaml(EXAMPLES / name).check_reflections() == []
 

@@ -53,5 +53,7 @@ components:
 
 beams:
   - id: focus
-    path: [[-30, 0], asph, "cryo:sample"]
+    # focused on the optical axis; `sample_offset` shows how far the sample
+    # centre sits from it
+    path: [[-30, 0], asph, "cryo:axis_at_sample"]
     taper: [20, 1]
