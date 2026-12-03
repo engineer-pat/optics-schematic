@@ -6,6 +6,19 @@ and this project adheres to semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`cryostat` component**: an optical cryostat in section -- vacuum shroud
+  (round or rectangular) with a flat entrance window, radiation shield with
+  aperture and optional cold window, cold finger, hatched sample block, chip
+  carrier and sample. Every feature is a port, and named `dimensions`
+  (`window_to_sample`, `shield_to_sample`, `sample_height`, `sample_offset`,
+  ...) are measured from the geometry; custom ones go between any two ports.
+- **`dimension` component**: a mechanical-drawing dimension line between any
+  two components, ports or points, aligned or along x / y, with measured or
+  supplied text. Tracks the components it names.
+- `examples/cryostat_mount.yml`, and the cryostat in the gallery.
+
 ## [0.1.0] - 2026-08-26
 
 First release.

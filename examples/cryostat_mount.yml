@@ -1,0 +1,57 @@
+# Sample mounting detail: a focused NIR beam entering an optical cryostat.
+#
+# Shows the `cryostat` kind with its built-in callouts and a free-standing
+# `dimension` that measures from a lens to a port inside the cryostat.  All
+# distances here are drawn true to scale, so the values are measured, not
+# typed; on a compressed figure give each dimension a `text:` instead.
+#
+#   opticsschematic render examples/cryostat_mount.yml -o cryostat.pdf --width onehalf
+
+meta:
+  title: "Sample mount in the cryostat"
+  style: publication
+
+components:
+  - id: asph
+    kind: lens
+    pos: [20, 0]
+    variant: aspheric
+    diameter: 30
+    label: "Focusing asphere"
+    part: "Thorlabs AL2520-C"
+    vendor: "Thorlabs"
+    label_pos: S
+
+  - id: cryo
+    kind: cryostat
+    pos: [140, 0]
+    radius: 60
+    window_aperture: 30
+    shield_window: true
+    sample_offset: 3
+    sample_label: "DUT"
+    label: "LN2 optical cryostat"
+    part: "Janis VPF-100"
+    vendor: "Janis"
+    note: "Sample on a copper block at the end of the cold finger"
+    label_pos: N
+    dimensions:
+      - window_to_sample
+      - shield_to_sample
+      - mount_thickness
+      - sample_height
+      - sample_offset
+
+  # Working distance: lens to sample face, measured across the window.
+  - id: wd
+    kind: dimension
+    start: asph
+    end: "cryo:sample"
+    along: x
+    offset: 38
+    fmt: "WD {:.0f} mm"
+
+beams:
+  - id: focus
+    path: [[-30, 0], asph, "cryo:sample"]
+    taper: [20, 1]

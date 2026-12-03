@@ -23,6 +23,7 @@ from opticsschematic.components import (  # noqa: E402
     BeamStop,
     Box,
     Camera,
+    Cryostat,
     Dewar,
     EnergyMeter,
     Iris,
@@ -80,6 +81,23 @@ def gallery_bench() -> Bench:
         (Sample(id="sample"), "sample"),
         (Stage(id="stage", size=(44, 16), axis="X"), "stage"),
         (Dewar(id="dewar", radius=22, window=(180, 60)), "dewar"),
+        (
+            Cryostat(
+                id="cryostat",
+                radius=26,
+                wall=2.0,
+                window_aperture=14,
+                window_thickness=2.0,
+                shield_gap=3.5,
+                shield_aperture=9,
+                cold_finger_width=7,
+                mount_size=(4, 16),
+                carrier_size=(1.2, 10),
+                sample_size=(0.8, 5),
+                sample_x=-4,
+            ),
+            "cryostat",
+        ),
         (Box(id="box", size=(46, 24), title="Instrument"), "box"),
     ]
 
@@ -91,7 +109,9 @@ def gallery_bench() -> Bench:
         comp.label = caption
         comp.label_pos = "S"
         components.append(comp)
-        if not isinstance(comp, (Stage, Dewar, Box)):
+        if isinstance(comp, Cryostat):
+            beams.append(Beam(id="b_cryostat", path=[(x - 34, y), "cryostat:sample"], width=0.9))
+        elif not isinstance(comp, (Stage, Dewar, Box)):
             beams.append(Beam(id=f"b_{comp.id}", path=[(x - 25, y), (x + 25, y)], width=0.9))
         x += DX
         if (index + 1) % COLS == 0:
